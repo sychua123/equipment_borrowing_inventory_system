@@ -33,8 +33,11 @@
 
                 {{-- Module 4 pages put their content here; the .m4 styles come from resources/css/module4.css --}}
                 @hasSection('content')
-                    <div class="m4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                        @yield('content')
+                    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 py-8">
+                        {{-- Same white card as the template's own pages (e.g. Profile) --}}
+                        <div class="m4 p-4 sm:p-8 bg-white dark:bg-gray-800 shadow sm:rounded-lg">
+                            @yield('content')
+                        </div>
                     </div>
                 @endif
             </main>
