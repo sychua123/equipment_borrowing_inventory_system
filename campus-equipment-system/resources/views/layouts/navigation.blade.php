@@ -27,6 +27,14 @@
                         </x-nav-link>
                     @endif
 
+                    <x-nav-link :href="route('borrowings.index')" :active="request()->routeIs('borrowings.*')">
+                        {{ __('My Borrowings') }}
+                    </x-nav-link>
+
+                    <x-nav-link :href="route('borrowings.create')" :active="request()->routeIs('borrowings.create')">
+                        {{ __('Request Equipment') }}
+                    </x-nav-link>
+
                     <x-nav-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')">
                         {{ __('Tickets') }}
                     </x-nav-link>
@@ -102,6 +110,14 @@
                     {{ __('Reports') }}
                 </x-responsive-nav-link>
             @endif
+
+            <x-responsive-nav-link :href="route('borrowings.index')" :active="request()->routeIs('borrowings.*')">
+                {{ __('My Borrowings') }}
+            </x-responsive-nav-link>
+
+            <x-responsive-nav-link :href="route('borrowings.create')" :active="request()->routeIs('borrowings.create')">
+                {{ __('Request Equipment') }}
+            </x-responsive-nav-link>
 
             <x-responsive-nav-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')">
                 {{ __('Tickets') }}
