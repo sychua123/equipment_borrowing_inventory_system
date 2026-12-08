@@ -39,6 +39,8 @@
 .m4 h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.3; margin-bottom: 8px; }
 .m4 h2 { margin-top: 36px; font-size: 1.25rem; font-weight: 600; }
 .m4 a { color: var(--m4-link); }
+/* Links styled as buttons keep their white text (the rule above is more specific than Tailwind's text-white) */
+.m4 a.text-white { color: #fff; }
 .m4 table { width: 100%; border-collapse: collapse; }
 .m4 th, .m4 td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--m4-line); vertical-align: top; }
 .m4 th { font-weight: 600; }
