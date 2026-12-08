@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\EquipmentMaintenanceHistoryController;
+use App\Http\Controllers\MaintenanceScheduleController;
+use App\Http\Controllers\MaintenanceRecordController;
+use App\Http\Controllers\DamageReportController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
@@ -53,6 +57,44 @@ Route::middleware('auth')->group(function () {
             ->whereIn('type', array_keys(ReportController::REPORTS))
             ->whereIn('format', ['csv', 'pdf'])
             ->name('reports.export');
+
+            // Module 3: Maintenance & Damage Report Management
+        Route::resource('damage-reports', DamageReportController::class)
+            ->only(['index', 'create', 'store', 'show']);
+
+            // Module 3: Maintenance Record Management
+        Route::resource('maintenance-records', MaintenanceRecordController::class)
+            ->only(['index', 'create', 'store', 'show']);
+
+        Route::post(
+            '/maintenance-records/{maintenanceRecord}/start',
+            [MaintenanceRecordController::class, 'start']
+        )->name('maintenance-records.start');
+
+        Route::post(
+            '/maintenance-records/{maintenanceRecord}/complete',
+            [MaintenanceRecordController::class, 'complete']
+        )->name('maintenance-records.complete');
+
+        Route::get(
+            '/maintenance-schedules/upcoming',
+            [MaintenanceScheduleController::class, 'upcoming']
+        )->name('maintenance-schedules.upcoming');
+
+        // Module 3: Maintenance Schedule Management
+        Route::resource('maintenance-schedules', MaintenanceScheduleController::class)
+            ->except(['destroy']);
+
+        Route::patch(
+            '/maintenance-schedules/{maintenanceSchedule}/status',
+            [MaintenanceScheduleController::class, 'updateStatus']
+        )->name('maintenance-schedules.status');
+
+        // Module 3: Equipment Maintenance History
+        Route::get(
+            '/equipment/{equipment}/maintenance-history',
+            [EquipmentMaintenanceHistoryController::class, 'show']
+        )->name('equipment.maintenance-history');
     });
 });
 

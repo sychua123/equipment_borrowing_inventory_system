@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\DamageReport;
+use App\Models\Equipment;
+use App\Models\MaintenanceRecord;
+use App\Models\MaintenanceSchedule;
+use App\Services\Maintenance\MaintenanceService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+
+class MaintenanceRecordController extends Controller
+{
+    /**
+     * Display all maintenance records.
+     */
+    public function index()
+    {
+        $maintenanceRecords = MaintenanceRecord::with([
+            'equipment',
+            'damageReport',
+            'requestedBy',
+            'maintenanceSchedule',
+        ])
+            ->orderByDesc('created_at')
+            ->paginate(10);
+
+        return view('maintenance-records.index', compact(
+            'maintenanceRecords'
+        ));
+    }
+
+    /**
+     * Display the form for creating a maintenance record.
+     */
+    public function create()
+    {
+        $equipment = Equipment::orderBy('equipment_name')
+            ->get(['id', 'asset_tag', 'equipment_name']);
+
+        $damageReports = DamageReport::with('equipment')
+            ->whereIn('incident_type', ['minor_damage', 'major_damage'])
+            ->whereNotIn('status', ['closed'])
+            ->orderByDesc('report_date')
+            ->get();
+
+        $maintenanceSchedules = MaintenanceSchedule::with('equipment')
+            ->where('status', 'active')
+            ->orderBy('next_maintenance_date')
+            ->get();
+
+        return view('maintenance-records.create', compact(
+            'equipment',
+            'damageReports',
+            'maintenanceSchedules'
+        ));
+    }
+
+    /**
+     * Store a new maintenance record.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'equipment_id' => ['required', 'integer', 'exists:equipment,id'],
+            'maintenance_type' => [
+                'required',
+                'in:preventive,corrective',
+            ],
+            'damage_report_id' => [
+                'nullable',
+                'integer',
+                'exists:damage_reports,id',
+            ],
+            'maintenance_schedule_id' => [
+                'nullable',
+                'integer',
+                'exists:maintenance_schedules,id',
+            ],
+            'maintenance_description' => [
+                'required',
+                'string',
+                'max:5000',
+            ],
+            'scheduled_date' => [
+                'nullable',
+                'date',
+            ],
+        ]);
+
+        // Preventive maintenance must use an active schedule
+        // belonging to the selected equipment.
+        if ($validated['maintenance_type'] === 'preventive') {
+            if (empty($validated['maintenance_schedule_id'])) {
+                throw ValidationException::withMessages([
+                    'maintenance_schedule_id' =>
+                        'Please select an active maintenance schedule.',
+                ]);
+            }
+
+            $schedule = MaintenanceSchedule::where(
+                'id',
+                $validated['maintenance_schedule_id']
+            )
+                ->where('status', 'active')
+                ->first();
+
+            if (!$schedule) {
+                throw ValidationException::withMessages([
+                    'maintenance_schedule_id' =>
+                        'The selected maintenance schedule is not active.',
+                ]);
+            }
+
+            if ((int) $schedule->equipment_id !== (int) $validated['equipment_id']) {
+                throw ValidationException::withMessages([
+                    'maintenance_schedule_id' =>
+                        'The selected schedule does not belong to this equipment.',
+                ]);
+            }
+        }
+
+        // If a damage report is selected, ensure it belongs
+        // to the selected equipment and is not a lost-equipment report.
+        if (!empty($validated['damage_report_id'])) {
+            $damageReport = DamageReport::findOrFail(
+                $validated['damage_report_id']
+            );
+
+            if ((int) $damageReport->equipment_id !== (int) $validated['equipment_id']) {
+                throw ValidationException::withMessages([
+                    'damage_report_id' =>
+                        'The selected damage report does not belong to this equipment.',
+                ]);
+            }
+
+            if ($damageReport->incident_type === 'lost') {
+                throw ValidationException::withMessages([
+                    'damage_report_id' =>
+                        'Lost equipment cannot be assigned to a repair process.',
+                ]);
+            }
+        }
+
+        $maintenanceRecord = MaintenanceRecord::create([
+            'equipment_id' => $validated['equipment_id'],
+            'damage_report_id' => $validated['damage_report_id'] ?? null,
+            'maintenance_schedule_id' =>
+                $validated['maintenance_schedule_id'] ?? null,
+            'requested_by' => Auth::id(),
+            'assigned_to' => null,
+            'maintenance_type' => $validated['maintenance_type'],
+            'maintenance_description' =>
+                $validated['maintenance_description'],
+            'scheduled_date' => $validated['scheduled_date'] ?? null,
+            'status' => 'reported',
+        ]);
+
+        return redirect()
+            ->route('maintenance-records.show', $maintenanceRecord)
+            ->with('success', 'Maintenance record created successfully.');
+    }
+
+    /**
+     * Display one maintenance record.
+     */
+    public function show(MaintenanceRecord $maintenanceRecord)
+    {
+        $maintenanceRecord->load([
+            'equipment',
+            'damageReport',
+            'requestedBy',
+            'assignedTo',
+            'maintenanceSchedule',
+            'repairRecords',
+        ]);
+
+        return view('maintenance-records.show', compact(
+            'maintenanceRecord'
+        ));
+    }
+
+    /**
+     * Start a reported maintenance process.
+     */
+    public function start(
+        MaintenanceRecord $maintenanceRecord,
+        MaintenanceService $maintenanceService
+    ) {
+        try {
+            $maintenanceService->startMaintenance($maintenanceRecord);
+        } catch (InvalidArgumentException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return redirect()
+            ->route('maintenance-records.show', $maintenanceRecord)
+            ->with('success', 'Maintenance has been started.');
+    }
+
+    /**
+     * Complete a maintenance process using the Template Method.
+     */
+    public function complete(
+        Request $request,
+        MaintenanceRecord $maintenanceRecord,
+        MaintenanceService $maintenanceService
+    ) {
+        if ($maintenanceRecord->maintenance_type === 'preventive') {
+            $validated = $request->validate([
+                'inspection_result' => [
+                    'required',
+                    'string',
+                    'max:5000',
+                ],
+                'remarks' => [
+                    'nullable',
+                    'string',
+                    'max:2000',
+                ],
+            ]);
+
+            $details = [
+                'inspection_result' => $validated['inspection_result'],
+                'remarks' => $validated['remarks'] ?? null,
+            ];
+        } else {
+            $validated = $request->validate([
+                'repair_description' => [
+                    'required',
+                    'string',
+                    'max:5000',
+                ],
+                'repair_cost' => [
+                    'required',
+                    'numeric',
+                    'min:0',
+                ],
+                'repair_outcome' => [
+                    'required',
+                    'in:successful,unsuccessful',
+                ],
+                'remarks' => [
+                    'nullable',
+                    'string',
+                    'max:2000',
+                ],
+            ]);
+
+            $details = [
+                'repair_description' => $validated['repair_description'],
+                'repair_cost' => $validated['repair_cost'],
+                'repair_outcome' => $validated['repair_outcome'],
+                'remarks' => $validated['remarks'] ?? null,
+            ];
+        }
+
+        try {
+            $maintenanceService->executeMaintenance(
+                $maintenanceRecord,
+                $details,
+                Auth::id()
+            );
+        } catch (InvalidArgumentException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return redirect()
+            ->route('maintenance-records.show', $maintenanceRecord)
+            ->with('success', 'Maintenance process completed successfully.');
+    }
+}

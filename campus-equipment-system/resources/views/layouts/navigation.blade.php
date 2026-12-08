@@ -25,6 +25,23 @@
                         <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
                             {{ __('Reports') }}
                         </x-nav-link>
+
+                        <x-nav-link :href="route('damage-reports.index')" :active="request()->routeIs('damage-reports.*')">
+                            {{ __('Damage Reports') }}
+                        </x-nav-link>
+
+                        {{-- Module 3: Maintenance Records --}}
+                        <x-nav-link :href="route('maintenance-records.index')" :active="request()->routeIs('maintenance-records.*')">
+                            {{ __('Maintenance Records') }}
+                        </x-nav-link>
+
+                        <x-nav-link :href="route('maintenance-schedules.index')" :active="request()->routeIs('maintenance-schedules.*')">
+                            {{ __('Maintenance Schedules') }}
+                        </x-nav-link>
+
+                        <x-nav-link :href="route('maintenance-schedules.upcoming')" :active="request()->routeIs('maintenance-schedules.upcoming')">
+                            {{ __('Upcoming Maintenance') }}
+                        </x-nav-link>
                     @endif
 
                     <x-nav-link :href="route('tickets.index')" :active="request()->routeIs('tickets.*')">
@@ -100,6 +117,23 @@
 
                 <x-responsive-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">
                     {{ __('Reports') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('damage-reports.index')" :active="request()->routeIs('damage-reports.*')">
+                    {{ __('Damage Reports') }}
+                </x-responsive-nav-link>
+
+                {{-- Module 3: Maintenance Records --}}
+                <x-responsive-nav-link :href="route('maintenance-records.index')" :active="request()->routeIs('maintenance-records.*')">
+                    {{ __('Maintenance Records') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('maintenance-schedules.index')" :active="request()->routeIs('maintenance-schedules.*')">
+                    {{ __('Maintenance Schedules') }}
+                </x-responsive-nav-link>
+
+                <x-responsive-nav-link :href="route('maintenance-schedules.upcoming')" :active="request()->routeIs('maintenance-schedules.upcoming')">
+                    {{ __('Upcoming Maintenance') }}
                 </x-responsive-nav-link>
             @endif
 
