@@ -147,6 +147,13 @@ class User extends Authenticatable
         return $this->hasMany(Notification::class, 'user_id')->latest();
     }
 
+    // Module 4: tickets, replies and photos still point at this user (their foreign keys have no ON DELETE rule),
+    // so the account cannot be deleted while any of them exist
+    public function hasTicketHistory(): bool
+    {
+        return $this->tickets()->exists() || $this->ticketReplies()->exists() || $this->ticketAttachments()->exists();
+    }
+
     // Admin = Inventory Officer
     public function isAdmin(): bool
     {

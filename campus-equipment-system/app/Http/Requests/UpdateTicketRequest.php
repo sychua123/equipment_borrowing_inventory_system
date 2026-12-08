@@ -36,6 +36,7 @@ class UpdateTicketRequest extends TicketFormRequest
         $ticket = $this->route('ticket');
         $removed = $ticket->photos()->whereIn('id', (array) $this->input('remove_photos', []))->count();
 
-        return $ticket->photos()->count() - $removed;
+        // Photos on replies also take one of the 3 slots, so count every photo of the ticket
+        return $ticket->attachments()->count() - $removed;
     }
 }

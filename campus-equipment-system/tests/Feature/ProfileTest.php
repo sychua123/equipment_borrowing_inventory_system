@@ -96,4 +96,61 @@ class ProfileTest extends TestCase
 
         $this->assertNotNull($user->fresh());
     }
+
+    // Module 4 (Lai Chee Kit): an account that submitted a ticket cannot be deleted, because the ticket still points at it
+    public function test_account_that_submitted_a_ticket_cannot_be_deleted(): void
+    {
+        $user = User::factory()->create();
+        $user->tickets()->create([
+            'category' => 'General Feedback',
+            'priority' => 'low',
+            'subject' => 'Counter opening hours',
+            'description' => 'Could the counter open later on Fridays?',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->delete('/profile', [
+                'password' => 'password',
+            ]);
+
+        $response
+            ->assertSessionHasErrorsIn('userDeletion', 'password')
+            ->assertRedirect('/profile');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh());
+    }
+
+    // Module 4 (Lai Chee Kit): the same rule when the only link to tickets is a reply
+    public function test_account_that_replied_to_a_ticket_cannot_be_deleted(): void
+    {
+        $student = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+        $ticket = $student->tickets()->create([
+            'category' => 'General Feedback',
+            'priority' => 'low',
+            'subject' => 'Counter opening hours',
+            'description' => 'Could the counter open later on Fridays?',
+        ]);
+
+        $this->actingAs($admin)
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'We are looking into it.'])
+            ->assertSessionHasNoErrors();
+
+        $response = $this
+            ->actingAs($admin)
+            ->from('/profile')
+            ->delete('/profile', [
+                'password' => 'password',
+            ]);
+
+        $response
+            ->assertSessionHasErrorsIn('userDeletion', 'password')
+            ->assertRedirect('/profile');
+
+        $this->assertAuthenticatedAs($admin);
+        $this->assertNotNull($admin->fresh());
+    }
 }

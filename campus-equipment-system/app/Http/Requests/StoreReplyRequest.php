@@ -5,6 +5,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreReplyRequest extends FormRequest
 {
@@ -20,6 +21,20 @@ class StoreReplyRequest extends FormRequest
             'body' => ['required', 'string', 'max:2000'],
             'photos' => ['nullable', 'array', 'max:'.config('module4.max_photos')],
             'photos.*' => ['file', 'mimes:jpg,jpeg,png', 'max:'.config('module4.max_photo_kb')],
+        ];
+    }
+
+    // Extra check after the normal rules: at most 3 photos per ticket in total, photos on replies included
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                $total = $this->route('ticket')->attachments()->count() + count($this->file('photos', []));
+
+                if ($total > config('module4.max_photos')) {
+                    $validator->errors()->add('photos', 'A ticket can have at most '.config('module4.max_photos').' photos, including photos on its replies.');
+                }
+            },
         ];
     }
 

@@ -76,6 +76,12 @@ class Ticket extends Model
         return $this->hasMany(TicketAttachment::class)->whereNull('ticket_reply_id');
     }
 
+    // Every photo of the ticket, including the photos attached to its replies (used for the 3-photo limit)
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(TicketAttachment::class);
+    }
+
     // Template relations, kept for the other modules
     public function assignedTo(): BelongsTo
     {

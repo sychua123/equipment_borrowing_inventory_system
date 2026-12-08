@@ -48,6 +48,13 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // Module 4: tickets, replies and photos still point at this user, so the delete would fail (foreign key)
+        if ($user->hasTicketHistory()) {
+            return Redirect::back()->withErrors([
+                'password' => 'This account has submitted tickets or replies, so it cannot be deleted. Please contact the Admin.',
+            ], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

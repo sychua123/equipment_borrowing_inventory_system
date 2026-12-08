@@ -285,4 +285,52 @@ class TicketTest extends TestCase
 
         $this->assertDatabaseHas('tickets', ['id' => $ticket->id, 'subject' => 'Broken projector']);
     }
+
+    // ---------- Photos on replies ----------
+
+    // Module 4 (Lai Chee Kit): the 3-photo limit counts the ticket's photos and its replies' photos together
+    public function test_reply_photos_count_towards_the_three_photo_limit(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create();
+        $ticket = $this->createTicket($owner);
+
+        $this->actingAs($owner)
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'First reply', 'photos' => [$this->photo('a.jpg'), $this->photo('b.jpg')]])
+            ->assertSessionHasNoErrors();
+
+        // Two photos are on the ticket now, so two more would make four
+        $this->actingAs($owner)
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Second reply', 'photos' => [$this->photo('c.jpg'), $this->photo('d.jpg')]])
+            ->assertSessionHasErrors('photos');
+
+        $this->assertDatabaseCount('ticket_replies', 1);
+        $this->assertDatabaseCount('ticket_attachments', 2);
+
+        // One more photo still fits
+        $this->actingAs($owner)
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Third reply', 'photos' => [$this->photo('e.jpg')]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('ticket_attachments', 3);
+    }
+
+    // Module 4 (Lai Chee Kit): the same limit applies when the submitter edits the ticket afterwards
+    public function test_reply_photos_count_when_the_ticket_is_edited(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create();
+        $ticket = $this->createTicket($owner);
+
+        $this->actingAs($owner)
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Photos of the fault', 'photos' => [$this->photo('a.jpg'), $this->photo('b.jpg'), $this->photo('c.jpg')]])
+            ->assertSessionHasNoErrors();
+
+        // The ticket itself has no photo, but three are already on its reply, so the edit cannot add one
+        $this->actingAs($owner)
+            ->put("/tickets/{$ticket->id}", $this->validTicket(['photos' => [$this->photo('d.jpg')]]))
+            ->assertSessionHasErrors('photos');
+
+        $this->assertDatabaseCount('ticket_attachments', 3);
+    }
 }
