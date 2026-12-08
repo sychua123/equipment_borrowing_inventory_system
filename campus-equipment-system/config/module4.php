@@ -12,6 +12,7 @@ return [
         'paths' => [
             'equipment' => '/api/m1/equipment',
             'stock_summary' => '/api/m1/stock-summary',
+            'update_status' => '/api/m1/equipment/{equipmentId}/status',
         ],
     ],
 
