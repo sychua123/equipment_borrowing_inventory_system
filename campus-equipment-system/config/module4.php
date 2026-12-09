@@ -26,6 +26,14 @@ return [
         ],
     ],
 
+    // ----- Module 3 (Maintenance) API: damage reports -----
+    'module3' => [
+        'base_url' => env('MODULE3_API_URL', 'http://127.0.0.1:8000'),
+        'paths' => [
+            'damage_reports' => '/api/m3/damage-reports',
+        ],
+    ],
+
     // Shared key that modules send in the "X-API-KEY" header when calling each other
     'api_key' => env('MODULE_API_KEY', 'local-dev-key'),
 

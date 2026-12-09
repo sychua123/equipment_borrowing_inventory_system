@@ -70,6 +70,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/admin/borrowings/{borrowing}/items/{item}/issue',[AdminBorrowingRequestController::class, 'issue'])
             ->name('admin.borrowings.issue');
 
+        // Return an issued equipment item
+        Route::post('/admin/borrowings/{borrowing}/items/{item}/return',[AdminBorrowingRequestController::class, 'returnItem'])
+            ->name('admin.borrowings.return');
+
         // Module 4: Dashboard and reports
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/reports', fn () => redirect()->route('reports.show', 'tickets'))->name('reports.index');

@@ -291,26 +291,91 @@
 
                                         </div>
 
-                                        {{-- Issue Equipment button --}}
-                                        @if ($item->status === 'approved')
-                                            <form
-                                                method="POST"
-                                                action="{{ route('admin.borrowings.issue', [
-                                                    'borrowing' => $borrowing->id,
-                                                    'item' => $item->id,
-                                                ]) }}"
-                                                onsubmit="return confirm('Are you sure you want to issue this equipment to the borrower?');"
-                                            >
-                                                @csrf
+                                        
+                                {{-- Issue Equipment button --}}
+                                @if ($item->status === 'approved')
+                                    <form
+                                        method="POST"
+                                        action="{{ route('admin.borrowings.issue', [
+                                            'borrowing' => $borrowing->id,
+                                            'item' => $item->id,
+                                        ]) }}"
+                                        onsubmit="return confirm('Are you sure you want to issue this equipment to the borrower?');"
+                                    >
+                                        @csrf
 
-                                                <button
-                                                    type="submit"
-                                                    class="inline-flex items-center justify-center rounded-lg !bg-indigo-600 px-5 py-3 text-sm font-semibold !text-white transition hover:!bg-indigo-700 shadow-sm whitespace-nowrap"
+                                        <button
+                                            type="submit"
+                                            class="inline-flex items-center justify-center rounded-lg !bg-indigo-600 px-5 py-3 text-sm font-semibold !text-white transition hover:!bg-indigo-700 shadow-sm whitespace-nowrap"
+                                        >
+                                            Issue Equipment
+                                        </button>
+                                    </form>
+                                @endif
+
+                                {{-- Return Equipment form --}}
+                                @if (in_array($item->status, ['issued', 'overdue']))
+                                    <form
+                                        method="POST"
+                                        action="{{ route('admin.borrowings.return', [
+                                            'borrowing' => $borrowing->id,
+                                            'item' => $item->id,
+                                        ]) }}"
+                                        onsubmit="return confirm('Are you sure you want to record this equipment return?');"
+                                        class="flex flex-col gap-2"
+                                    >
+                                        @csrf
+
+                                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+
+                                            <div class="relative w-full sm:w-44">
+                                                <select
+                                                    name="return_condition"
+                                                    required
+                                                    class="w-full appearance-none rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm py-2.5 pl-3 pr-10 focus:border-indigo-500 focus:ring-indigo-500"
                                                 >
-                                                    Issue Equipment
-                                                </button>
-                                            </form>
-                                        @endif
+                                                    <option value="">Select condition</option>
+                                                    <option value="good">Good</option>
+                                                    <option value="minor_damage">Minor Damage</option>
+                                                    <option value="major_damage">Major Damage</option>
+                                                </select>
+
+                                                {{-- Custom dropdown arrow --}}
+                                                <svg
+                                                    class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                    stroke-width="2"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        d="m6 9 6 6 6-6"
+                                                    />
+                                                </svg>
+                                            </div>
+
+                                            <button
+                                                type="submit"
+                                                class="inline-flex items-center justify-center rounded-lg !bg-green-600 px-3 py-2 text-xs font-semibold !text-white transition hover:!bg-green-700 shadow-sm whitespace-nowrap"
+                                            >
+                                                Return Equipment
+                                            </button>
+
+                                        </div>
+
+                                        <textarea
+                                            name="damage_description"
+                                            rows="2"
+                                            maxlength="5000"
+                                            placeholder="Describe the damage (required for damaged equipment)"
+                                            class="w-full rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm p-3 focus:border-indigo-500 focus:ring-indigo-500"
+                                        ></textarea>
+
+                                    </form>
+                                @endif
 
                                     </div>
 

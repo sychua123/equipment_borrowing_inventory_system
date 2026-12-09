@@ -6,6 +6,7 @@ use App\Models\BorrowingRequest;
 use App\Models\BorrowingItem;
 use App\Services\Borrowing\AdminBorrowingApprovalService;
 use App\Services\Borrowing\EquipmentIssuanceService;
+use App\Services\Borrowing\EquipmentReturnService;
 use Illuminate\Http\Request;
 use RuntimeException;
 
@@ -185,5 +186,59 @@ class AdminBorrowingRequestController extends Controller
                 ->route('admin.borrowings.show', $borrowing->id)
                 ->with('error', $exception->getMessage());
         }
+    }
+    
+    /**
+     * Return one issued equipment item.
+     */
+    public function returnItem(
+        Request $request,
+        BorrowingRequest $borrowing,
+        BorrowingItem $item,
+        EquipmentReturnService $returnService
+    ) {
+        // Ensure the item belongs to this borrowing request.
+        abort_unless(
+            $item->borrowing_request_id === $borrowing->id,
+            404
+        );
+
+        // Validate the return condition and damage description.
+        $validated = $request->validate([
+            'return_condition' => [
+                'required',
+                'in:good,minor_damage,major_damage',
+            ],
+
+            'damage_description' => [
+                'required_if:return_condition,minor_damage,major_damage',
+                'nullable',
+                'string',
+                'max:5000',
+            ],
+        ]);
+
+        // Process the equipment return.
+        try {
+            $returnService->returnItem(
+                $item->id,
+                $request->user(),
+                $validated['return_condition'],
+                $validated['damage_description'] ?? null
+            );
+        } catch (\RuntimeException $exception) {
+
+            // Return to the borrowing details page if Module 3 fails.
+            return redirect()
+                ->route('admin.borrowings.show', $borrowing->id)
+                ->withInput()
+                ->withErrors([
+                    'damage_report' => $exception->getMessage(),
+                ]);
+        }
+
+        return redirect()
+            ->route('admin.borrowings.show', $borrowing->id)
+            ->with('success', 'Equipment returned successfully.');
     }
 }

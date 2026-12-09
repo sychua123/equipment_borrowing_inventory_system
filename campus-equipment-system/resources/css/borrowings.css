@@ -969,6 +969,11 @@
     color: #4b5563;
 }
 
+.admin-status-overdue {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
 /* Validation Error */
 
 .admin-borrowing-error {
