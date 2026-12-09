@@ -265,7 +265,7 @@
             </p>
 
             <a href="{{ route('borrowings.create') }}"
-               class="inline-flex mt-5 items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
+            class="inline-flex mt-5 items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 !text-white text-sm font-medium rounded-lg transition">
                 Submit Your First Request
             </a>
 
