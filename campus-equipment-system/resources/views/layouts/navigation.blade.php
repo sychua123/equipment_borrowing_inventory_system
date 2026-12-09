@@ -61,7 +61,6 @@
                         <x-nav-link :href="route('maintenance-schedules.upcoming')" :active="request()->routeIs('maintenance-schedules.upcoming')">
                             {{ __('Upcoming Maintenance') }}
                         </x-nav-link>
-                    @endif
 
                         {{-- Admin Borrowing Dropdown --}}
                         <div
