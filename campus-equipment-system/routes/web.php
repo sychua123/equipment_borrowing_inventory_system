@@ -12,6 +12,8 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketReplyController;
 use App\Http\Controllers\TicketStatusController;
+use App\Http\Controllers\BorrowingRequestController;
+use App\Http\Controllers\AdminBorrowingRequestController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -44,8 +46,39 @@ Route::middleware('auth')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::get('/notifications/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
 
+    // Borrowing Request Management
+    Route::middleware(['auth'])->group(function () {
+        Route::get('/borrowings', [BorrowingRequestController::class, 'index'])
+            ->name('borrowings.index');
+
+        Route::get('/borrowings/create', [BorrowingRequestController::class, 'create'])
+            ->name('borrowings.create');
+
+        Route::post('/borrowings', [BorrowingRequestController::class, 'store'])
+            ->name('borrowings.store');
+    });
+
     // Dashboard and reports: Admin only
     Route::middleware('admin')->group(function () {
+        // Module 2: Admin Borrowing Management
+        Route::get('/admin/borrowings', [AdminBorrowingRequestController::class, 'index'])
+        ->name('admin.borrowings.index');
+
+        Route::get('/admin/borrowings/{borrowing}', [AdminBorrowingRequestController::class, 'show'])
+            ->name('admin.borrowings.show');
+
+        Route::post('/admin/borrowings/{borrowing}/review', [AdminBorrowingRequestController::class, 'review'])
+            ->name('admin.borrowings.review');
+
+        // Issue an approved equipment item
+        Route::post('/admin/borrowings/{borrowing}/items/{item}/issue',[AdminBorrowingRequestController::class, 'issue'])
+            ->name('admin.borrowings.issue');
+
+        // Return an issued equipment item
+        Route::post('/admin/borrowings/{borrowing}/items/{item}/return',[AdminBorrowingRequestController::class, 'returnItem'])
+            ->name('admin.borrowings.return');
+
+        // Module 4: Dashboard and reports
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/reports', fn () => redirect()->route('reports.show', 'tickets'))->name('reports.index');
 

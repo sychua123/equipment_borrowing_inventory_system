@@ -12,6 +12,7 @@ return [
         'paths' => [
             'equipment' => '/api/m1/equipment',
             'stock_summary' => '/api/m1/stock-summary',
+            'update_status' => '/api/m1/equipment/{equipmentId}/status',
         ],
     ],
 
@@ -22,6 +23,14 @@ return [
         'paths' => [
             'borrowing_records' => '/api/m2/borrowing-records',
             'overdue_records' => '/api/m2/overdue-records',
+        ],
+    ],
+
+    // ----- Module 3 (Maintenance) API: damage reports -----
+    'module3' => [
+        'base_url' => env('MODULE3_API_URL', 'http://127.0.0.1:8000'),
+        'paths' => [
+            'damage_reports' => '/api/m3/damage-reports',
         ],
     ],
 
