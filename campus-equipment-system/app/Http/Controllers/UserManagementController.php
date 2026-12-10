@@ -64,12 +64,12 @@ class UserManagementController extends Controller
     {
         $actor = $request->user();
         $allowedRoles = $actor->isAdmin() ? ['staff', 'student'] : ['student'];
-
+        $request->merge(['phone' => User::formatMalaysianPhone($request->input('phone'))]);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'student_staff_id' => ['required', 'string', 'max:50', 'unique:users,student_staff_id'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:13', 'regex:' . User::PHONE_REGEX],
             'role' => ['required', Rule::in($allowedRoles)],
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);

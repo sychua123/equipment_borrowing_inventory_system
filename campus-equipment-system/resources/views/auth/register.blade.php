@@ -20,17 +20,33 @@
 
         <!-- Student / Staff ID -->
         <div class="mt-4">
-            <x-input-label for="student_staff_id" :value="__('Student / Staff ID')" />
+            <x-input-label for="student_staff_id" :value="__('Student / Staff ID (Optional)')" />
             <x-text-input id="student_staff_id" class="block mt-1 w-full" type="text" name="student_staff_id"
-                :value="old('student_staff_id')" maxlength="30" autocomplete="off" />
+                :value="old('student_staff_id')" maxlength="30" autocomplete="off"
+                placeholder="Leave blank to auto-generate (e.g. STU-2026-0001)" />
             <x-input-error :messages="$errors->get('student_staff_id')" class="mt-2" />
         </div>
 
         <!-- Phone -->
-        <div class="mt-4">
-            <x-input-label for="phone" :value="__('Phone Number')" />
-            <x-text-input id="phone" class="block mt-1 w-full" type="tel" name="phone" :value="old('phone')"
-                maxlength="20" autocomplete="tel" />
+        <div class="mt-4" x-data="{
+            phone: @js(old('phone', '')),
+            formatPhone() {
+                let digits = (this.phone || '').replace(/\D/g, '');
+                if (!digits) { this.phone = ''; return; }
+                const isEleven = /^01[15]/.test(digits);
+                digits = digits.slice(0, isEleven ? 11 : 10);
+                if (digits.length <= 3) { this.phone = digits; return; }
+                const prefix = digits.slice(0, 3);
+                const rest = digits.slice(3);
+                this.phone = isEleven
+                    ? (rest.length > 4 ? `${prefix}-${rest.slice(0, 4)} ${rest.slice(4)}` : `${prefix}-${rest}`)
+                    : (rest.length > 3 ? `${prefix}-${rest.slice(0, 3)} ${rest.slice(3)}` : `${prefix}-${rest}`);
+            }
+        }" x-init="formatPhone()">
+            <x-input-label for="phone" :value="__('Phone Number (Optional)')" />
+            <x-text-input id="phone" class="block mt-1 w-full" type="tel" inputmode="numeric" name="phone"
+                x-model="phone" x-on:input="formatPhone()" maxlength="13"
+                placeholder="e.g. 011-2345 2698 or 016-247 1782" autocomplete="tel" />
             <x-input-error :messages="$errors->get('phone')" class="mt-2" />
         </div>
 
