@@ -18,6 +18,14 @@
     const charts = @json($charts);
     const colours = ['#1764c0', '#e0902f', '#2f9e6b', '#8a8f98', '#a23fb5', '#c0271d'];
 
+    // Text and grid colours follow module4.css, so the charts stay readable in dark mode
+    const page = document.querySelector('.m4');
+    if (page) {
+      const style = getComputedStyle(page);
+      Chart.defaults.color = style.getPropertyValue('--m4-muted').trim() || Chart.defaults.color;
+      Chart.defaults.borderColor = style.getPropertyValue('--m4-line').trim() || Chart.defaults.borderColor;
+    }
+
     charts.forEach(function (chart, index) {
       new Chart(document.getElementById(@json($prefix) + '-chart-' + index), {
         type: chart.type,

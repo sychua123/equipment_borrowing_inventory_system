@@ -1,0 +1,298 @@
+@extends('layouts.app')
+
+@section('title', 'Borrowing Management')
+
+@section('content')
+
+<div class="admin-borrowing-page">
+
+    {{-- Page Header --}}
+    <div class="admin-borrowing-header">
+        <div>
+            <h1>Borrowing Management</h1>
+            <p>
+                Review and manage equipment borrowing applications
+                submitted by students and staff.
+            </p>
+        </div>
+
+        <div class="admin-borrowing-header-icon">
+            <span>BM</span>
+        </div>
+    </div>
+
+    {{-- Statistics --}}
+    <div class="admin-borrowing-stats">
+
+        <div class="admin-stat-card">
+            <div class="admin-stat-top">
+                <span>Total Requests</span>
+                <div class="admin-stat-icon admin-icon-blue">TR</div>
+            </div>
+
+            <h2>{{ number_format($statistics['total']) }}</h2>
+            <p>All applications</p>
+        </div>
+
+        <div class="admin-stat-card">
+            <div class="admin-stat-top">
+                <span>Pending Review</span>
+                <div class="admin-stat-icon admin-icon-orange">PR</div>
+            </div>
+
+            <h2>{{ number_format($statistics['pending']) }}</h2>
+            <p>Awaiting approval</p>
+        </div>
+
+        <div class="admin-stat-card">
+            <div class="admin-stat-top">
+                <span>Approved</span>
+                <div class="admin-stat-icon admin-icon-green">AP</div>
+            </div>
+
+            <h2>{{ number_format($statistics['approved']) }}</h2>
+            <p>Accepted requests</p>
+        </div>
+
+        <div class="admin-stat-card">
+            <div class="admin-stat-top">
+                <span>Rejected</span>
+                <div class="admin-stat-icon admin-icon-red">RJ</div>
+            </div>
+
+            <h2>{{ number_format($statistics['rejected']) }}</h2>
+            <p>Declined requests</p>
+        </div>
+
+    </div>
+
+    {{-- Application Records --}}
+    <div class="admin-borrowing-records">
+
+        <div class="admin-records-header">
+            <div>
+                <h2>Application Records</h2>
+                <p>View and manage submitted borrowing requests.</p>
+            </div>
+
+            <span class="admin-record-count">
+                {{ $borrowings->total() }} Records
+            </span>
+        </div>
+
+        {{-- Search and Filter --}}
+        <form
+            method="GET"
+            action="{{ route('admin.borrowings.index') }}"
+            class="admin-borrowing-filters"
+        >
+
+            <div class="admin-search-wrapper">
+                <span class="admin-search-icon">⌕</span>
+
+                <input
+                    type="text"
+                    name="search"
+                    value="{{ $search }}"
+                    placeholder="Search request ID, borrower or equipment..."
+                    class="admin-search-input"
+                >
+            </div>
+
+            <select
+                name="status"
+                class="admin-status-filter"
+            >
+                <option value="">All Statuses</option>
+                <option value="pending" @selected($selectedStatus === 'pending')>
+                    Pending
+                </option>
+                <option value="approved" @selected($selectedStatus === 'approved')>
+                    Approved
+                </option>
+                <option value="partially_approved" @selected($selectedStatus === 'partially_approved')>
+                    Partially Approved
+                </option>
+                <option value="rejected" @selected($selectedStatus === 'rejected')>
+                    Rejected
+                </option>
+                <option value="issued" @selected($selectedStatus === 'issued')>
+                    Issued
+                </option>
+                <option value="partially_returned" @selected($selectedStatus === 'partially_returned')>
+                    Partially Returned
+                </option>
+                <option value="returned" @selected($selectedStatus === 'returned')>
+                    Returned
+                </option>
+                <option value="cancelled" @selected($selectedStatus === 'cancelled')>
+                    Cancelled
+                </option>
+            </select>
+
+            <button type="submit" class="admin-filter-button">
+                Apply Filters
+            </button>
+
+            @if ($search || $selectedStatus)
+                <a
+                    href="{{ route('admin.borrowings.index') }}"
+                    class="admin-clear-button"
+                >
+                    Clear
+                </a>
+            @endif
+
+        </form>
+
+        {{-- Validation Errors --}}
+        @if ($errors->any())
+            <div class="admin-borrowing-error">
+                @foreach ($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
+            </div>
+        @endif
+
+        {{-- Requests Table --}}
+        @if ($borrowings->isNotEmpty())
+
+            <div class="admin-table-wrapper">
+
+                <table class="admin-borrowing-table">
+
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Borrower</th>
+                            <th>Borrowing Date</th>
+                            <th>Equipment</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach ($borrowings as $borrowing)
+
+                            <tr>
+
+                                {{-- Request ID --}}
+                                <td>
+                                    <span class="admin-request-id">
+                                        {{ $borrowing->public_id ?? $borrowing->id }}
+                                    </span>
+                                </td>
+
+                                {{-- Borrower --}}
+                                <td>
+                                    <div class="admin-borrower-name">
+                                        {{ $borrowing->user->name ?? 'Unknown User' }}
+                                    </div>
+
+                                    <div class="admin-borrower-role">
+                                        {{ ucfirst($borrowing->user->role ?? 'N/A') }}
+                                    </div>
+                                </td>
+
+                                {{-- Borrowing Date --}}
+                                <td>
+                                    <span class="admin-table-primary">
+                                        {{ $borrowing->requested_borrow_date
+                                            ? $borrowing->requested_borrow_date->format('d M Y')
+                                            : 'N/A' }}
+                                    </span>
+                                </td>
+
+                                {{-- Equipment --}}
+                                <td>
+                                    <span class="admin-equipment-count">
+                                        {{ $borrowing->borrowing_items_count }}
+                                        Item(s)
+                                    </span>
+                                </td>
+
+                                {{-- Submitted Date --}}
+                                <td>
+                                    <span class="admin-table-date">
+                                        {{ $borrowing->request_date
+                                            ? $borrowing->request_date->format('d M Y')
+                                            : 'N/A' }}
+                                    </span>
+
+                                    <span class="admin-table-time">
+                                        {{ $borrowing->request_date
+                                            ? $borrowing->request_date->format('h:i A')
+                                            : '' }}
+                                    </span>
+                                </td>
+
+                                {{-- Status --}}
+                                <td>
+                                    <span class="admin-status-badge admin-status-{{ $borrowing->status }}">
+                                        {{ ucwords(str_replace('_', ' ', $borrowing->status)) }}
+                                    </span>
+                                </td>
+
+                                {{-- Action --}}
+                                <td>
+                                    <a
+                                        href="{{ route('admin.borrowings.show', $borrowing->id) }}"
+                                        class="inline-flex items-center justify-center rounded-lg bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400 dark:hover:bg-indigo-900/50"
+                                    >
+                                        View Details
+                                    </a>
+                                </td>
+
+                            </tr>
+
+                        @endforeach
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {{-- Pagination --}}
+            <div class="admin-borrowing-pagination">
+                <div class="admin-pagination-info">
+                    Showing {{ $borrowings->firstItem() ?? 0 }}
+                    to {{ $borrowings->lastItem() ?? 0 }}
+                    of {{ $borrowings->total() }} requests
+                </div>
+
+                {{ $borrowings->links() }}
+            </div>
+
+        @else
+
+            {{-- Empty State --}}
+            <div class="admin-borrowing-empty">
+
+                <div class="admin-empty-icon">BR</div>
+
+                <h3>No Borrowing Requests Found</h3>
+
+                <p>
+                    There are currently no borrowing requests matching
+                    your search or filter criteria.
+                </p>
+
+                @if ($search || $selectedStatus)
+                    <a href="{{ route('admin.borrowings.index') }}">
+                        Clear Search and Filters
+                    </a>
+                @endif
+
+            </div>
+
+        @endif
+
+    </div>
+
+</div>
+
+@endsection

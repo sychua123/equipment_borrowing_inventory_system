@@ -6,13 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class BorrowingRequest extends Model
 {
-
     protected $table = 'borrowing_requests';
 
     protected $fillable = [
         'user_id',
         'approved_by',
         'request_date',
+        'requested_borrow_date',
         'approved_at',
         'status',
         'rejection_reason',
@@ -23,6 +23,7 @@ class BorrowingRequest extends Model
     {
         return [
             'request_date' => 'datetime',
+            'requested_borrow_date' => 'date',
             'approved_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
@@ -43,5 +44,4 @@ class BorrowingRequest extends Model
     {
         return $this->hasMany(BorrowingItem::class, 'borrowing_request_id', 'id');
     }
-
 }

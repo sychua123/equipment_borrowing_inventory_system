@@ -19,6 +19,7 @@ class BorrowingItem extends Model
         'actual_return_date',
         'return_condition',
         'status',
+        'rejection_reason',
         'remarks',
     ];
 
