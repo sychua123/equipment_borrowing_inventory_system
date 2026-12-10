@@ -1,4 +1,3 @@
-
 <?php
 
 // Author: Lai Chee Kit
@@ -6,6 +5,8 @@
 
 use App\Http\Controllers\Api\OpenFaultTicketController;
 use App\Http\Controllers\Api\BorrowingRecordController;
+use App\Http\Controllers\Api\EquipmentStatusController;
+use App\Http\Controllers\Api\DamageReportController;
 use Illuminate\Support\Facades\Route;
 
 // throttle:60,1 = at most 60 calls per minute; module.key = the caller must send the shared X-API-KEY
@@ -20,4 +21,16 @@ Route::middleware(['throttle:60,1', 'module.key'])->group(function () {
 
     Route::get('/m2/overdue-records', [BorrowingRecordController::class, 'overdueRecords'])
         ->name('api.m2.overdue-records');
+
+    // Module 1 API: Update equipment status when Module 2 issues equipment
+    Route::patch(
+        '/m1/equipment/{equipmentId}/status',
+        [EquipmentStatusController::class, 'update']
+    )->name('api.m1.equipment.update-status');
+
+    // Module 3 API: receive damage reports from Module 2
+    Route::post(
+        '/m3/damage-reports',
+        [DamageReportController::class, 'store']
+    )->name('api.m3.damage-reports.store');
 });

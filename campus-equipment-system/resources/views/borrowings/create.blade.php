@@ -1,4 +1,3 @@
-
 @extends('layouts.app')
 
 @section('title', 'Request Equipment')
@@ -9,50 +8,47 @@
     $userRole = Auth::user()->role;
     $maxItems = $userRole === 'student' ? 3 : 5;
     $maxDays = $userRole === 'student' ? 7 : 14;
+    $selectedEquipment = array_map('strval', (array) old('equipment_ids', []));
 @endphp
 
-<div class="space-y-6">
+<div class="borrowing-page">
 
     {{-- Page Header --}}
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div class="borrowing-header">
         <div>
-            <h2 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
-                Request Equipment
-            </h2>
+            <h2 class="borrowing-title">Request Equipment</h2>
 
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                Select the equipment you need and submit your borrowing request.
+            <p class="borrowing-subtitle">
+                Browse available equipment and submit your borrowing request.
             </p>
         </div>
 
         <a href="{{ route('borrowings.index') }}"
-           class="inline-flex items-center justify-center px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-sm font-medium rounded-lg transition">
+           class="borrowing-button borrowing-button-secondary">
             My Borrowing Requests
         </a>
     </div>
 
     {{-- Success Message --}}
     @if (session('success'))
-        <div class="p-4 rounded-lg bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+        <div class="borrowing-alert borrowing-alert-success">
             {{ session('success') }}
         </div>
     @endif
 
     {{-- Availability Error --}}
     @if ($availabilityError)
-        <div class="p-4 rounded-lg bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">
+        <div class="borrowing-alert borrowing-alert-error">
             {{ $availabilityError }}
         </div>
     @endif
 
     {{-- Validation Errors --}}
     @if ($errors->any())
-        <div class="p-4 rounded-lg bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">
-            <p class="font-semibold mb-2">
-                Please check the following errors:
-            </p>
+        <div class="borrowing-alert borrowing-alert-error">
+            <strong>Please correct the following errors:</strong>
 
-            <ul class="list-disc list-inside text-sm space-y-1">
+            <ul class="borrowing-error-list">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -61,97 +57,117 @@
     @endif
 
     {{-- Borrowing Rules --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="borrowing-rules">
 
-        <div class="p-4 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-800">
-            <p class="text-sm text-blue-700 dark:text-blue-300">
-                Maximum Equipment Items
-            </p>
+        <div class="borrowing-rule-card">
+            <div class="borrowing-rule-icon">
+                <span>▣</span>
+            </div>
 
-            <p class="mt-1 text-2xl font-bold text-blue-800 dark:text-blue-200">
-                {{ $maxItems }} Items
-            </p>
+            <div>
+                <p class="borrowing-rule-label">
+                    Maximum Equipment Items
+                </p>
+
+                <p class="borrowing-rule-value">
+                    {{ $maxItems }} Items
+                </p>
+            </div>
         </div>
 
-        <div class="p-4 rounded-lg border border-purple-200 bg-purple-50 dark:bg-purple-900/20 dark:border-purple-800">
-            <p class="text-sm text-purple-700 dark:text-purple-300">
-                Maximum Borrowing Period
-            </p>
+        <div class="borrowing-rule-card">
+            <div class="borrowing-rule-icon">
+                <span>◷</span>
+            </div>
 
-            <p class="mt-1 text-2xl font-bold text-purple-800 dark:text-purple-200">
-                {{ $maxDays }} Days
-            </p>
+            <div>
+                <p class="borrowing-rule-label">
+                    Maximum Borrowing Period
+                </p>
+
+                <p class="borrowing-rule-value">
+                    {{ $maxDays }} Days
+                </p>
+            </div>
         </div>
 
     </div>
 
     {{-- Borrowing Request Form --}}
-    <form method="POST"
-          action="{{ route('borrowings.store') }}"
-          id="borrowingRequestForm"
-          class="space-y-6">
-
+    <form
+        method="POST"
+        action="{{ route('borrowings.store') }}"
+        id="borrowingRequestForm"
+        class="borrowing-form-card"
+    >
         @csrf
 
-        {{-- Equipment Selection --}}
-        <div>
+        {{-- Section 1: Equipment Selection --}}
+        <section class="borrowing-section">
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-
+            <div class="borrowing-section-heading">
                 <div>
-                    <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100">
-                        Available Equipment
+                    <h3 class="borrowing-section-title">
+                        Select Equipment
                     </h3>
 
-                    <p class="text-sm text-gray-500 dark:text-gray-400">
-                        Select up to {{ $maxItems }} equipment items.
+                    <p class="borrowing-section-description">
+                        Choose the equipment you want to borrow.
+                        You can select up to {{ $maxItems }} items.
                     </p>
                 </div>
 
-                <span class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ count($equipment) }} available item(s)
+                <span class="borrowing-count">
+                    {{ count($equipment) }} Available
                 </span>
-
             </div>
 
             @if (count($equipment) > 0)
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="borrowing-equipment-grid">
 
                     @foreach ($equipment as $item)
 
-                        <label class="flex items-start gap-3 p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:border-blue-400 dark:hover:border-blue-500 cursor-pointer transition">
+                        <label
+                            class="borrowing-equipment-card"
+                            data-equipment-card
+                        >
 
                             <input
                                 type="checkbox"
                                 name="equipment_ids[]"
                                 value="{{ $item['equipmentID'] }}"
-                                @checked(in_array($item['equipmentID'], old('equipment_ids', [])))
-                                class="equipment-checkbox mt-1 rounded border-gray-300 text-blue-600 shadow-sm focus:ring-blue-500"
+                                class="borrowing-equipment-checkbox"
+                                @if (in_array((string) $item['equipmentID'], $selectedEquipment, true))
+                                    checked
+                                @endif
                             >
 
-                            <div class="flex-1 min-w-0">
+                            <div class="borrowing-equipment-details">
 
-                                <p class="font-semibold text-gray-800 dark:text-gray-100">
+                                <p class="borrowing-equipment-name">
                                     {{ $item['name'] ?? 'Unnamed Equipment' }}
                                 </p>
 
-                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                                    Asset Tag:
-                                    {{ $item['assetTag'] ?? 'N/A' }}
-                                </p>
+                                <div class="borrowing-equipment-meta">
+                                    <div>
+                                        Asset Tag:
+                                        {{ $item['assetTag'] ?? 'N/A' }}
+                                    </div>
 
-                                <p class="text-sm text-gray-500 dark:text-gray-400">
-                                    Category:
-                                    {{ $item['category'] ?? 'N/A' }}
-                                </p>
+                                    <div>
+                                        Category:
+                                        {{ $item['category'] ?? 'N/A' }}
+                                    </div>
 
-                                <p class="text-sm text-gray-500 dark:text-gray-400">
-                                    Location:
-                                    {{ $item['location'] ?? 'N/A' }}
-                                </p>
+                                    <div>
+                                        Location:
+                                        {{ $item['location'] ?? 'N/A' }}
+                                    </div>
+                                </div>
 
-                                <span class="inline-flex mt-2 px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300">
+                                <span class="borrowing-available-label">
+                                    <span>●</span>
                                     Available
                                 </span>
 
@@ -163,48 +179,63 @@
 
                 </div>
 
+                <p
+                    id="equipmentSelectionMessage"
+                    class="borrowing-selection-message"
+                    hidden
+                ></p>
+
             @else
 
-                <div class="p-8 text-center border border-dashed border-gray-300 dark:border-gray-700 rounded-lg">
-
-                    <p class="text-gray-600 dark:text-gray-300 font-medium">
-                        No equipment is currently available.
+                <div class="borrowing-empty-state">
+                    <p class="borrowing-empty-title">
+                        No Equipment Available
                     </p>
 
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    <p class="borrowing-empty-description">
+                        There is currently no available equipment.
                         Please check again later.
                     </p>
-
                 </div>
 
             @endif
 
-            <p id="equipmentSelectionMessage"
-               class="mt-2 text-sm text-red-600 hidden">
-                You have reached your maximum equipment selection limit.
-            </p>
-
             @error('equipment_ids')
-                <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                <p class="borrowing-error-text">{{ $message }}</p>
             @enderror
 
-        </div>
+            @error('equipment_ids.*')
+                <p class="borrowing-error-text">{{ $message }}</p>
+            @enderror
 
-        {{-- Borrowing Dates --}}
-        <div class="border-t border-gray-200 dark:border-gray-700 pt-6">
+        </section>
 
-            <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                Borrowing Period
-            </h3>
+        {{-- Section 2: Borrowing Period --}}
+        <section class="borrowing-section">
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="borrowing-section-heading">
+                <div>
+                    <h3 class="borrowing-section-title">
+                        Borrowing Period
+                    </h3>
+
+                    <p class="borrowing-section-description">
+                        Select when you need the equipment and when you plan to return it.
+                    </p>
+                </div>
+            </div>
+
+            <div class="borrowing-field-grid">
 
                 {{-- Requested Borrow Date --}}
-                <div>
+                <div class="borrowing-field">
 
-                    <label for="requested_borrow_date"
-                           class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label
+                        for="requested_borrow_date"
+                        class="borrowing-label"
+                    >
                         Requested Borrow Date
+                        <span class="borrowing-required">*</span>
                     </label>
 
                     <input
@@ -214,21 +245,24 @@
                         min="{{ now()->toDateString() }}"
                         value="{{ old('requested_borrow_date') }}"
                         required
-                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        class="borrowing-input"
                     >
 
                     @error('requested_borrow_date')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        <p class="borrowing-error-text">{{ $message }}</p>
                     @enderror
 
                 </div>
 
                 {{-- Expected Return Date --}}
-                <div>
+                <div class="borrowing-field">
 
-                    <label for="expected_return_date"
-                           class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    <label
+                        for="expected_return_date"
+                        class="borrowing-label"
+                    >
                         Expected Return Date
+                        <span class="borrowing-required">*</span>
                     </label>
 
                     <input
@@ -236,70 +270,90 @@
                         id="expected_return_date"
                         name="expected_return_date"
                         min="{{ old('requested_borrow_date', now()->toDateString()) }}"
-                        max="{{ old('requested_borrow_date')
-                            ? \Carbon\Carbon::parse(old('requested_borrow_date'))->addDays($maxDays)->toDateString()
-                            : now()->addDays($maxDays)->toDateString() }}"
                         value="{{ old('expected_return_date') }}"
                         required
-                        class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                        class="borrowing-input"
                     >
 
                     @error('expected_return_date')
-                        <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        <p class="borrowing-error-text">{{ $message }}</p>
                     @enderror
 
                 </div>
 
             </div>
 
-            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                Your borrowing period must not exceed {{ $maxDays }} days.
-                The requested borrowing date is subject to administrator approval.
+            <p class="borrowing-help-text">
+                Your maximum borrowing period is {{ $maxDays }} days.
+                Your requested borrowing date is subject to administrator approval.
             </p>
 
-            <p id="dateLimitMessage"
-               class="mt-2 text-sm text-blue-600 dark:text-blue-400">
-                Please select your requested borrowing date first.
-            </p>
+            <div
+                id="dateLimitMessage"
+                class="borrowing-date-message"
+                aria-live="polite"
+            >
+                Select your requested borrowing date to see the permitted return date.
+            </div>
 
-        </div>
+        </section>
 
-        {{-- Remarks --}}
-        <div class="border-t border-gray-200 dark:border-gray-700 pt-6">
+        {{-- Section 3: Remarks --}}
+        <section class="borrowing-section">
 
-            <label for="remarks"
-                   class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Remarks (Optional)
-            </label>
+            <div class="borrowing-section-heading">
+                <div>
+                    <h3 class="borrowing-section-title">
+                        Additional Information
+                    </h3>
 
-            <textarea
-                id="remarks"
-                name="remarks"
-                rows="3"
-                maxlength="1000"
-                placeholder="Enter the purpose of borrowing or any additional information..."
-                class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            >{{ old('remarks') }}</textarea>
+                    <p class="borrowing-section-description">
+                        Provide the purpose of borrowing or any special requirements.
+                    </p>
+                </div>
+            </div>
 
-            @error('remarks')
-                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-            @enderror
+            <div class="borrowing-field">
 
-        </div>
+                <label for="remarks" class="borrowing-label">
+                    Remarks (Optional)
+                </label>
 
-        {{-- Submit Buttons --}}
-        <div class="flex flex-col sm:flex-row justify-end gap-3 border-t border-gray-200 dark:border-gray-700 pt-6">
+                <textarea
+                    id="remarks"
+                    name="remarks"
+                    rows="4"
+                    maxlength="1000"
+                    placeholder="Explain why you need this equipment..."
+                    class="borrowing-textarea"
+                >{{ old('remarks') }}</textarea>
 
-            <a href="{{ route('borrowings.index') }}"
-               class="inline-flex justify-center px-5 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                @error('remarks')
+                    <p class="borrowing-error-text">{{ $message }}</p>
+                @enderror
+
+                <p class="borrowing-help-text">
+                    Maximum 1000 characters.
+                </p>
+
+            </div>
+
+        </section>
+
+        {{-- Form Actions --}}
+        <div class="borrowing-actions">
+
+            <a
+                href="{{ route('borrowings.index') }}"
+                class="borrowing-button borrowing-button-secondary borrowing-cancel"
+            >
                 Cancel
             </a>
 
-            {{-- Submit button is always visible --}}
             <button
                 type="submit"
                 id="submitBorrowingButton"
-                class="inline-flex justify-center px-5 py-2.5 rounded-lg text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition"
+                class="borrowing-button borrowing-button-primary borrowing-submit"
             >
                 Submit Borrowing Request
             </button>
@@ -310,21 +364,29 @@
 
 </div>
 
-{{-- JavaScript --}}
+{{-- Page JavaScript --}}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
     const borrowDate = document.getElementById('requested_borrow_date');
     const returnDate = document.getElementById('expected_return_date');
 
-    const checkboxes = document.querySelectorAll('.equipment-checkbox');
-    const selectionMessage = document.getElementById('equipmentSelectionMessage');
-    const dateLimitMessage = document.getElementById('dateLimitMessage');
+    const checkboxes = document.querySelectorAll(
+        '.borrowing-equipment-checkbox'
+    );
+
+    const selectionMessage = document.getElementById(
+        'equipmentSelectionMessage'
+    );
+
+    const dateLimitMessage = document.getElementById(
+        'dateLimitMessage'
+    );
 
     const maxItems = @json($maxItems);
     const maxDays = @json($maxDays);
 
-    // Convert a date to YYYY-MM-DD.
+    // Format date as YYYY-MM-DD.
     function formatDate(date) {
         const year = date.getFullYear();
         const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -333,7 +395,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return `${year}-${month}-${day}`;
     }
 
-    // Update the permitted expected return date.
+    // Update the permitted return date.
     function updateReturnDateLimit() {
 
         if (!borrowDate.value) {
@@ -342,15 +404,20 @@ document.addEventListener('DOMContentLoaded', function () {
             returnDate.removeAttribute('max');
 
             dateLimitMessage.textContent =
-                'Please select your requested borrowing date first.';
+                'Select your requested borrowing date to see the permitted return date.';
 
             return;
         }
 
-        const startDate = new Date(borrowDate.value + 'T00:00:00');
+        const startDate = new Date(
+            borrowDate.value + 'T00:00:00'
+        );
 
         const latestDate = new Date(startDate);
-        latestDate.setDate(latestDate.getDate() + maxDays);
+
+        latestDate.setDate(
+            latestDate.getDate() + maxDays
+        );
 
         const minimumDate = borrowDate.value;
         const maximumDate = formatDate(latestDate);
@@ -359,9 +426,8 @@ document.addEventListener('DOMContentLoaded', function () {
         returnDate.max = maximumDate;
 
         dateLimitMessage.textContent =
-            `You may return the equipment between ${minimumDate} and ${maximumDate} (maximum ${maxDays} days).`;
+            `You may select a return date from ${minimumDate} to ${maximumDate}. Maximum ${maxDays} days.`;
 
-        // Clear an invalid return date.
         if (
             returnDate.value &&
             (
@@ -373,19 +439,25 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    // Update date restrictions when the requested date changes.
-    borrowDate.addEventListener('change', updateReturnDateLimit);
-
-    // Limit the number of selected equipment items.
+    // Update equipment card appearance and selection limit.
     function updateEquipmentSelection() {
 
-        const selected = document.querySelectorAll(
-            '.equipment-checkbox:checked'
-        );
-
-        const selectedCount = selected.length;
+        const selectedCount = document.querySelectorAll(
+            '.borrowing-equipment-checkbox:checked'
+        ).length;
 
         checkboxes.forEach(function (checkbox) {
+
+            const card = checkbox.closest(
+                '[data-equipment-card]'
+            );
+
+            if (card) {
+                card.classList.toggle(
+                    'is-selected',
+                    checkbox.checked
+                );
+            }
 
             if (!checkbox.checked) {
                 checkbox.disabled = selectedCount >= maxItems;
@@ -395,21 +467,33 @@ document.addEventListener('DOMContentLoaded', function () {
 
         });
 
-        if (selectedCount >= maxItems) {
-            selectionMessage.textContent =
-                `You can only select a maximum of ${maxItems} equipment items.`;
+        if (selectionMessage) {
+            if (selectedCount >= maxItems) {
+                selectionMessage.textContent =
+                    `You have reached the maximum limit of ${maxItems} equipment items.`;
 
-            selectionMessage.classList.remove('hidden');
-        } else {
-            selectionMessage.classList.add('hidden');
+                selectionMessage.hidden = false;
+            } else {
+                selectionMessage.hidden = true;
+            }
         }
     }
 
+    // Listen for date changes.
+    borrowDate.addEventListener(
+        'change',
+        updateReturnDateLimit
+    );
+
+    // Listen for equipment selection changes.
     checkboxes.forEach(function (checkbox) {
-        checkbox.addEventListener('change', updateEquipmentSelection);
+        checkbox.addEventListener(
+            'change',
+            updateEquipmentSelection
+        );
     });
 
-    // Initial page setup.
+    // Initial setup.
     updateReturnDateLimit();
     updateEquipmentSelection();
 

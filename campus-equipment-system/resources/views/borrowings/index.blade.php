@@ -20,7 +20,7 @@
         </div>
 
         <a href="{{ route('borrowings.create') }}"
-           class="inline-flex items-center justify-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
+           class="my-borrowings-new-button">
             + New Borrowing Request
         </a>
 
@@ -44,6 +44,7 @@
                     $statusStyles = [
                         'pending' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
                         'approved' => 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+                        'partially_approved' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
                         'rejected' => 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
                         'issued' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
                         'partially_returned' => 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
@@ -146,26 +147,31 @@
 
                                         <tr>
 
+                                            {{-- Equipment Name --}}
                                             <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-200">
                                                 {{ $item->equipment->equipment_name ?? 'Equipment unavailable' }}
                                             </td>
 
+                                            {{-- Asset Tag --}}
                                             <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
                                                 {{ $item->equipment->asset_tag ?? 'N/A' }}
                                             </td>
 
+                                            {{-- Expected Return Date --}}
                                             <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
                                                 {{ $item->expected_return_date
                                                     ? \Carbon\Carbon::parse($item->expected_return_date)->format('d M Y')
                                                     : 'N/A' }}
                                             </td>
 
-                                            <td class="px-4 py-3 text-sm">
+                                            {{-- Item Status and Rejection Reason --}}
+                                            <td class="px-4 py-3 text-sm align-middle">
 
                                                 @php
                                                     $itemStatusStyles = [
                                                         'pending' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
                                                         'approved' => 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+                                                        'rejected' => 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
                                                         'issued' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
                                                         'returned' => 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
                                                         'overdue' => 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300',
@@ -177,9 +183,31 @@
                                                         ?? 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
                                                 @endphp
 
-                                                <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full {{ $itemStatusClass }}">
-                                                    {{ ucwords(str_replace('_', ' ', $item->status)) }}
-                                                </span>
+                                                <div class="flex flex-col items-start gap-2">
+
+                                                    {{-- Status Badge --}}
+                                                    <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full {{ $itemStatusClass }}">
+                                                        {{ ucwords(str_replace('_', ' ', $item->status)) }}
+                                                    </span>
+
+                                                    {{-- Individual Rejection Reason --}}
+                                                    @if ($item->status === 'rejected' && $item->rejection_reason)
+
+                                                        <div class="max-w-[220px] rounded-md border border-red-100 bg-red-50 px-3 py-2 dark:border-red-900/50 dark:bg-red-900/20">
+
+                                                            <p class="text-xs font-semibold text-red-700 dark:text-red-400">
+                                                                Rejection Reason
+                                                            </p>
+
+                                                            <p class="mt-1 text-sm leading-5 text-red-600 dark:text-red-300 break-words">
+                                                                {{ $item->rejection_reason }}
+                                                            </p>
+
+                                                        </div>
+
+                                                    @endif
+
+                                                </div>
 
                                             </td>
 
@@ -195,6 +223,7 @@
 
                         {{-- Remarks --}}
                         @if ($borrowing->remarks)
+
                             <div class="mt-4 p-3 rounded-lg bg-gray-50 dark:bg-gray-700/50">
 
                                 <p class="text-xs font-semibold text-gray-500 dark:text-gray-400">
@@ -206,21 +235,7 @@
                                 </p>
 
                             </div>
-                        @endif
 
-                        {{-- Rejection Reason --}}
-                        @if ($borrowing->status === 'rejected' && $borrowing->rejection_reason)
-                            <div class="mt-4 p-3 rounded-lg bg-red-50 dark:bg-red-900/20">
-
-                                <p class="text-xs font-semibold text-red-700 dark:text-red-300">
-                                    Rejection Reason
-                                </p>
-
-                                <p class="mt-1 text-sm text-red-600 dark:text-red-300">
-                                    {{ $borrowing->rejection_reason }}
-                                </p>
-
-                            </div>
                         @endif
 
                     </div>
@@ -250,7 +265,7 @@
             </p>
 
             <a href="{{ route('borrowings.create') }}"
-               class="inline-flex mt-5 items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition">
+            class="inline-flex mt-5 items-center justify-center px-5 py-2.5 bg-blue-600 hover:bg-blue-700 !text-white text-sm font-medium rounded-lg transition">
                 Submit Your First Request
             </a>
 
