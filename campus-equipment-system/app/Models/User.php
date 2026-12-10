@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Patterns\Observer\HasUserObservers;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasUserObservers;
 
     protected $table = 'users';
 
@@ -16,9 +17,16 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'account_status',
         'student_staff_id',
         'phone',
     ];
+
+    public function isActive(): bool
+    {
+        return $this->account_status === 'active';
+    }
 
     protected $hidden = [
         'password',
@@ -35,6 +43,76 @@ class User extends Authenticatable
             'locked_until' => 'datetime',
             'failed_login_attempts' => 'integer',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role === 'staff';
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === 'student';
+    }
+
+    public function canManageUsers(): bool
+    {
+        return in_array($this->role, ['admin', 'staff'], true);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            if (empty($user->student_staff_id)) {
+                $user->student_staff_id = static::generateRoleBasedId($user->role ?? 'student');
+            } else {
+                $user->student_staff_id = strtoupper(trim($user->student_staff_id));
+            }
+        });
+    }
+
+    public static function generateRoleBasedId(string $role): string
+    {
+        $prefix = match ($role) {
+            'admin' => 'ADM',
+            'staff' => 'STF',
+            default => 'STU',
+        };
+
+        $year = now()->format('Y');
+
+        do {
+            $nextNumber = (static::max('id') ?? 0) + random_int(1, 99);
+            $candidate = sprintf('%s-%s-%04d', $prefix, $year, $nextNumber);
+        } while (static::where('student_staff_id', $candidate)->exists());
+
+        return $candidate;
+    }
+
+    public const PHONE_REGEX = '/^01(?:[15]-\d{4} \d{4}|[02-46-9]-\d{3} \d{4})$/';
+
+    public static function formatMalaysianPhone(?string $phone): ?string
+    {
+        if ($phone === null || trim($phone) === '') {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $phone);
+
+        if (preg_match('/^01[15]\d{8}$/', $digits)) {
+            return substr($digits, 0, 3) . '-' . substr($digits, 3, 4) . ' ' . substr($digits, 7, 4);
+        }
+
+        if (preg_match('/^01[02-46-9]\d{7}$/', $digits)) {
+            return substr($digits, 0, 3) . '-' . substr($digits, 3, 3) . ' ' . substr($digits, 6, 4);
+        }
+
+        return trim($phone);
     }
 
     // Borrowing relationships
@@ -148,10 +226,6 @@ class User extends Authenticatable
     }
 
     // Admin = Inventory Officer
-    public function isAdmin(): bool
-    {
-        return $this->role === 'admin';
-    }
 
     public const MAX_FAILED_ATTEMPTS = 5;
     public const LOCK_MINUTES = 15;
@@ -168,6 +242,7 @@ class User extends Authenticatable
         if ($this->failed_login_attempts >= self::MAX_FAILED_ATTEMPTS) {
             $this->forceFill([
                 'locked_until' => now()->addMinutes(self::LOCK_MINUTES),
+                'failed_login_attempts' => 0,
             ])->save();
         }
     }
