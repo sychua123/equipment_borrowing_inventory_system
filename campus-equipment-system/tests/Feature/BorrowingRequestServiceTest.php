@@ -382,6 +382,204 @@ class BorrowingRequestServiceTest extends TestCase
         ]);
     }
 
+
+    // Test 15: Detailed error identifies equipment involved in a pending reservation.
+    public function test_pending_conflict_error_identifies_equipment_and_reserved_dates(): void
+    {
+        $user = $this->createUser('student');
+        $equipment = $this->createEquipment();
+
+        $this->createExistingRequest(
+            $user,
+            $equipment,
+            'pending',
+            '2026-12-10',
+            '2026-12-14'
+        );
+
+        $this->fakeAvailableEquipment([$equipment]);
+
+        try {
+            app(BorrowingRequestService::class)->createRequest(
+                $user,
+                [
+                    'equipment_ids' => [$equipment->id],
+                    'requested_borrow_date' => '2026-12-12',
+                    'expected_return_date' => '2026-12-15',
+                ]
+            );
+
+            $this->fail('Expected a validation exception for overlapping reservation.');
+        } catch (ValidationException $exception) {
+            $message = implode(' ', $exception->errors()['equipment_ids']);
+
+            $this->assertStringContainsString(
+                $equipment->equipment_name,
+                $message
+            );
+
+            $this->assertStringContainsString(
+                $equipment->asset_tag,
+                $message
+            );
+
+            $this->assertStringContainsString(
+                '10 Dec 2026 to 14 Dec 2026',
+                $message
+            );
+        }
+    }
+
+    // Test 16: Approved reservations block overlapping requests.
+    public function test_overlapping_approved_request_blocks_equipment_with_details(): void
+    {
+        $user = $this->createUser('student');
+        $equipment = $this->createEquipment();
+
+        $this->createExistingRequest(
+            $user,
+            $equipment,
+            'approved',
+            '2026-12-10',
+            '2026-12-14',
+            'approved'
+        );
+
+        $this->fakeAvailableEquipment([$equipment]);
+
+        try {
+            app(BorrowingRequestService::class)->createRequest(
+                $user,
+                [
+                    'equipment_ids' => [$equipment->id],
+                    'requested_borrow_date' => '2026-12-12',
+                    'expected_return_date' => '2026-12-15',
+                ]
+            );
+
+            $this->fail('Expected a validation exception for an approved reservation.');
+        } catch (ValidationException $exception) {
+            $message = implode(' ', $exception->errors()['equipment_ids']);
+
+            $this->assertStringContainsString(
+                $equipment->equipment_name,
+                $message
+            );
+
+            $this->assertStringContainsString(
+                $equipment->asset_tag,
+                $message
+            );
+
+            $this->assertStringContainsString(
+                'Reserved for another borrowing request',
+                $message
+            );
+        }
+    }
+
+    // Test 17: Non-overlapping dates allow another request for the same equipment.
+    public function test_non_overlapping_reservation_allows_new_request(): void
+    {
+        $user = $this->createUser('student');
+        $equipment = $this->createEquipment();
+
+        $this->createExistingRequest(
+            $user,
+            $equipment,
+            'pending',
+            '2026-12-10',
+            '2026-12-14'
+        );
+
+        $this->fakeAvailableEquipment([$equipment]);
+
+        $request = app(BorrowingRequestService::class)->createRequest(
+            $user,
+            [
+                'equipment_ids' => [$equipment->id],
+                'requested_borrow_date' => '2026-12-15',
+                'expected_return_date' => '2026-12-18',
+            ]
+        );
+
+        $this->assertSame('pending', $request->status);
+
+        $this->assertDatabaseHas('borrowing_items', [
+            'borrowing_request_id' => $request->id,
+            'equipment_id' => $equipment->id,
+            'status' => 'pending',
+        ]);
+    }
+
+    // Test 18: All conflicting equipment items are included in the error.
+    public function test_multiple_conflicts_are_reported_together(): void
+    {
+        $user = $this->createUser('student');
+
+        $equipmentOne = $this->createEquipment();
+        $equipmentTwo = $this->createEquipment();
+
+        $this->createExistingRequest(
+            $user,
+            $equipmentOne,
+            'pending',
+            '2026-12-10',
+            '2026-12-14'
+        );
+
+        $this->createExistingRequest(
+            $user,
+            $equipmentTwo,
+            'pending',
+            '2026-12-11',
+            '2026-12-16'
+        );
+
+        $this->fakeAvailableEquipment([
+            $equipmentOne,
+            $equipmentTwo,
+        ]);
+
+        try {
+            app(BorrowingRequestService::class)->createRequest(
+                $user,
+                [
+                    'equipment_ids' => [
+                        $equipmentOne->id,
+                        $equipmentTwo->id,
+                    ],
+                    'requested_borrow_date' => '2026-12-12',
+                    'expected_return_date' => '2026-12-15',
+                ]
+            );
+
+            $this->fail('Expected validation errors for both conflicting equipment items.');
+        } catch (ValidationException $exception) {
+            $message = implode(' ', $exception->errors()['equipment_ids']);
+
+            $this->assertStringContainsString(
+                $equipmentOne->equipment_name,
+                $message
+            );
+
+            $this->assertStringContainsString(
+                $equipmentOne->asset_tag,
+                $message
+            );
+
+            $this->assertStringContainsString(
+                $equipmentTwo->equipment_name,
+                $message
+            );
+
+            $this->assertStringContainsString(
+                $equipmentTwo->asset_tag,
+                $message
+            );
+        }
+    }
+
     /**
      * Create a test user with the specified role and account status.
      */
@@ -460,7 +658,8 @@ class BorrowingRequestServiceTest extends TestCase
         Equipment $equipment,
         string $requestStatus,
         string $requestedBorrowDate,
-        string $expectedReturnDate
+        string $expectedReturnDate,
+        string $itemStatus = 'pending'
     ): BorrowingRequest {
         $request = BorrowingRequest::create([
             'user_id' => $user->id,
@@ -475,7 +674,7 @@ class BorrowingRequestServiceTest extends TestCase
             'borrow_date' => null,
             'expected_return_date' => Carbon::parse($expectedReturnDate),
             'actual_return_date' => null,
-            'status' => 'pending',
+            'status' => $itemStatus,
         ]);
 
         return $request;

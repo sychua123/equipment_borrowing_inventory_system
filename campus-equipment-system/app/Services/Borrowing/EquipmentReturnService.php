@@ -7,6 +7,7 @@ use App\Models\BorrowingRequest;
 use App\Models\User;
 use App\Services\FineManagementService;
 use App\Services\Inventory\EquipmentStatusService;
+use App\Services\NotificationService;
 use App\Services\Borrowing\Module3DamageReportClient;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,8 @@ class EquipmentReturnService
     public function __construct(
     private EquipmentStatusService $equipmentStatusService,
     private FineManagementService $fineManagementService,
-    private Module3DamageReportClient $damageReportClient
+    private Module3DamageReportClient $damageReportClient,
+    private NotificationService $notificationService
     ) {
     }
 
@@ -131,11 +133,20 @@ class EquipmentReturnService
             }
 
             // Record the return information in Module 2.
+            $oldStatus = $item->status;
+
             $item->return_condition = $returnCondition;
             $item->actual_return_date = now();
             $item->received_by = $admin->id;
             $item->status = 'returned';
             $item->saveOrFail();
+
+            // Notify the borrower.
+            $this->notificationService->borrowingItemStatusChanged(
+                $item,
+                $oldStatus,
+                $item->status
+            );
 
             // Check whether any equipment items are still awaiting
             // issuance or return.

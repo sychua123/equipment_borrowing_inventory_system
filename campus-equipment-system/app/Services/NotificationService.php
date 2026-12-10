@@ -9,6 +9,8 @@ use App\Models\Notification;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
+use App\Models\Fine;
+use App\Models\BorrowingItem;
 use Illuminate\Support\Collection;
 
 class NotificationService
@@ -18,6 +20,16 @@ class NotificationService
         'new_ticket' => 'New ticket',
         'new_reply' => 'New reply',
         'status_changed' => 'Status changed',
+        'fine_issued' => 'New fine issued',
+    ];
+
+    private const BORROWING_STATUS_TITLES = [
+        'approved' => 'Borrowing approved',
+        'rejected' => 'Borrowing rejected',
+        'issued' => 'Equipment issued',
+        'overdue' => 'Equipment overdue',
+        'returned' => 'Equipment returned',
+        'lost' => 'Equipment marked as lost',
     ];
 
     // New ticket -> tell every Admin
@@ -49,6 +61,94 @@ class NotificationService
             $how = $actor === null ? ' automatically' : '';
             $this->send([$ticket->user], $ticket, 'status_changed', "Your ticket #{$ticket->id} was changed to {$status}{$how}");
         }
+    }
+
+    /**
+     * Notify the borrower when a new fine is issued.
+     *
+     * Supports overdue, damage and lost equipment fines.
+     */
+    public function fineIssued(Fine $fine): void
+    {
+        $fine->loadMissing(
+            'borrowingItem.equipment',
+            'borrowingItem.borrowingRequest.user'
+        );
+
+        $item = $fine->borrowingItem;
+        $borrower = $item?->borrowingRequest?->user;
+
+        if (!$borrower) {
+            throw new \RuntimeException(
+                'Cannot create fine notification: borrower not found.'
+            );
+        }
+
+        $equipmentName = $item->equipment?->equipment_name
+            ?? 'Borrowed equipment';
+
+        $amount = number_format((float) $fine->fine_amount, 2);
+
+        Notification::create([
+            'user_id' => $borrower->id,
+            'ticket_id' => null,
+            'title' => self::TITLES['fine_issued'],
+            'message' => "A new {$fine->fine_type} fine of RM{$amount} has been issued for {$equipmentName}. Please check your fines for details.",
+            'notification_type' => 'fine_issued',
+            'is_read' => false,
+        ]);
+    }
+
+    /**
+     * Notify the borrower when an item's borrowing status changes.
+     */
+    public function borrowingItemStatusChanged(
+        BorrowingItem $item,
+        string $oldStatus,
+        string $newStatus
+    ): void {
+        // Do not notify if the status has not changed.
+        if ($oldStatus === $newStatus) {
+            return;
+        }
+
+        // Only notify for the supported status changes.
+        if (!isset(self::BORROWING_STATUS_TITLES[$newStatus])) {
+            return;
+        }
+
+        $item->loadMissing([
+            'equipment',
+            'borrowingRequest.user',
+        ]);
+
+        $borrower = $item->borrowingRequest?->user;
+
+        if (!$borrower) {
+            throw new \RuntimeException(
+                'Cannot create borrowing status notification: borrower not found.'
+            );
+        }
+
+        $equipmentName = $item->equipment?->equipment_name
+            ?? 'Borrowed equipment';
+
+        $title = self::BORROWING_STATUS_TITLES[$newStatus];
+
+        $message = "The status of {$equipmentName} has changed from "
+            . ucfirst($oldStatus)
+            . ' to '
+            . ucfirst($newStatus)
+            . '.';
+
+        Notification::create([
+            'user_id' => $borrower->id,
+            'ticket_id' => null,
+            'title' => $title,
+            'message' => $message,
+            'notification_type' => 'borrowing_status',
+            'is_read' => false,
+        ]);
     }
 
     // PLACEHOLDER: how to find the Admins depends on Module 1's users table

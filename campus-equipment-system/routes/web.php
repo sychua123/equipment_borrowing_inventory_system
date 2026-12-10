@@ -14,6 +14,7 @@ use App\Http\Controllers\TicketReplyController;
 use App\Http\Controllers\TicketStatusController;
 use App\Http\Controllers\BorrowingRequestController;
 use App\Http\Controllers\AdminBorrowingRequestController;
+use App\Http\Controllers\FineController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LocationController;
@@ -73,6 +74,10 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/borrowings', [BorrowingRequestController::class, 'store'])
             ->name('borrowings.store');
+
+        // Module 2: Borrower Fine Management
+        Route::get('/my-fines', [FineController::class, 'index'])
+            ->name('fines.index');
     });
 
     // Dashboard and reports: Admin only
@@ -94,6 +99,9 @@ Route::middleware('auth')->group(function () {
         // Return an issued equipment item
         Route::post('/admin/borrowings/{borrowing}/items/{item}/return', [AdminBorrowingRequestController::class, 'returnItem'])
             ->name('admin.borrowings.return');
+        
+        Route::post('/admin/borrowings/{borrowing}/items/{item}/lost',[AdminBorrowingRequestController::class, 'markAsLost'])
+            ->name('admin.borrowings.items.lost');
 
 
         // Module 1: Equipment management (admin only; no delete, equipment is disposed via status)

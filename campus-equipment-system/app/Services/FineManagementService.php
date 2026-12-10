@@ -7,6 +7,8 @@ use App\Models\Fine;
 use App\Services\FineCalculation\DamageFineStrategy;
 use App\Services\FineCalculation\FineCalculationService;
 use App\Services\FineCalculation\OverdueFineStrategy;
+use App\Services\FineCalculation\LostFineStrategy;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 
 class FineManagementService
@@ -45,15 +47,20 @@ class FineManagementService
                 return $fine;
             }
 
-            return Fine::create([
-                'borrowing_item_id' => $item->id,
-                'fine_type' => 'overdue',
-                'fine_description' => 'Overdue fine for borrowing equipment.',
-                'fine_amount' => $fineAmount,
-                'assessment_status' => 'not_required',
-                'payment_status' => 'unpaid',
-                'issued_at' => now(),
-            ]);
+           $fine = Fine::create([
+            'borrowing_item_id' => $item->id,
+            'fine_type' => 'overdue',
+            'fine_description' => 'Overdue fine for borrowing equipment.',
+            'fine_amount' => $fineAmount,
+            'assessment_status' => 'not_required',
+            'payment_status' => 'unpaid',
+            'issued_at' => now(),
+        ]);
+
+        // Notify the borrower about the newly created fine.
+        app(NotificationService::class)->fineIssued($fine);
+
+        return $fine;
         });
     }
 
@@ -95,6 +102,59 @@ class FineManagementService
                 'borrowing_item_id' => $item->id,
                 'fine_type' => 'damage',
                 'fine_description' => 'Damage fine based on Module 3 assessment.',
+                'fine_amount' => $fineAmount,
+                'assessment_status' => 'assessed',
+                'payment_status' => 'unpaid',
+                'issued_at' => now(),
+            ]);
+        });
+    }
+
+
+    /**
+     * Create or update the lost equipment replacement fine.
+     *
+     * The replacement cost is assessed by the Admin and must not
+     * exceed the equipment's original purchase cost.
+     */
+    public function updateLostFine(
+        BorrowingItem $item,
+        float $replacementCost
+    ): Fine {
+        $item->loadMissing('equipment');
+
+        $calculator = new FineCalculationService(
+            new LostFineStrategy($replacementCost)
+        );
+
+        $fineAmount = $calculator->calculateFine($item);
+
+        return DB::transaction(function () use ($item, $fineAmount) {
+            $fine = Fine::where('borrowing_item_id', $item->id)
+                ->where('fine_type', 'lost')
+                ->lockForUpdate()
+                ->first();
+
+            if ($fine) {
+                // Never modify an already-paid fine.
+                if ($fine->payment_status === 'paid') {
+                    return $fine;
+                }
+
+                $fine->fine_amount = $fineAmount;
+                $fine->fine_description =
+                    'Lost equipment replacement cost assessed by Admin.';
+                $fine->assessment_status = 'assessed';
+                $fine->save();
+
+                return $fine;
+            }
+
+            return Fine::create([
+                'borrowing_item_id' => $item->id,
+                'fine_type' => 'lost',
+                'fine_description' =>
+                    'Lost equipment replacement cost assessed by Admin.',
                 'fine_amount' => $fineAmount,
                 'assessment_status' => 'assessed',
                 'payment_status' => 'unpaid',

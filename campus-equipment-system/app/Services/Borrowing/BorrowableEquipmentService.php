@@ -19,23 +19,19 @@ class BorrowableEquipmentService
     ) {
     }
 
+    
     /**
-     * Retrieve available equipment for displaying the borrowing form.
-     * This method uses ModuleApiClient's normal caching behaviour.
+     * Retrieve the latest available equipment for displaying
+     * the borrowing form.
+     *
+     * This bypasses ModuleApiClient's five-minute cache.
      */
     public function availableEquipment(): ApiResult
     {
-        $result = $this->client->get('module1', 'equipment');
+        $result = $this->availableEquipmentForSubmission();
 
         if (! $result->ok) {
             return $result;
-        }
-
-        if ($result->stale) {
-            return ApiResult::failed(
-                $result->notice() ??
-                'Equipment availability cannot be verified. Please try again.'
-            );
         }
 
         return ApiResult::fresh(

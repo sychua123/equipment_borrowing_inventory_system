@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\BorrowingItem;
 use Illuminate\Console\Command;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 
 class MarkOverdueBorrowingItems extends Command
@@ -12,7 +13,7 @@ class MarkOverdueBorrowingItems extends Command
 
     protected $description = 'Automatically mark issued borrowing items as overdue when their expected return date has passed';
 
-    public function handle(): int
+    public function handle(NotificationService $notificationService): int
     {
         $updatedCount = 0;
 
@@ -21,9 +22,16 @@ class MarkOverdueBorrowingItems extends Command
             ->whereNull('actual_return_date')
             ->whereDate('expected_return_date', '<', today())
             ->orderBy('id')
-            ->chunkById(100, function ($items) use (&$updatedCount) {
+            ->chunkById(100, function ($items) use (
+                &$updatedCount,
+                $notificationService
+            ) {
                 foreach ($items as $item) {
-                    DB::transaction(function () use ($item, &$updatedCount) {
+                    DB::transaction(function () use (
+                        $item,
+                        &$updatedCount,
+                        $notificationService
+                    ) {
                         $lockedItem = BorrowingItem::whereKey($item->id)
                             ->lockForUpdate()
                             ->first();
@@ -39,8 +47,17 @@ class MarkOverdueBorrowingItems extends Command
                             return;
                         }
 
+                        $oldStatus = $lockedItem->status;
+
                         $lockedItem->status = 'overdue';
-                        $lockedItem->save();
+                        $lockedItem->saveOrFail();
+
+                        // Notify the borrower about the overdue equipment.
+                        $notificationService->borrowingItemStatusChanged(
+                            $lockedItem,
+                            $oldStatus,
+                            $lockedItem->status
+                        );
 
                         $updatedCount++;
                     });

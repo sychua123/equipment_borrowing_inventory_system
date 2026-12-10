@@ -4,11 +4,17 @@ namespace App\Services\Borrowing;
 
 use App\Models\BorrowingRequest;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AdminBorrowingApprovalService
 {
+    public function __construct(
+        private NotificationService $notificationService
+    ) {
+    }
+
     /**
      * Review all equipment items in a borrowing request.
      *
@@ -120,19 +126,35 @@ class AdminBorrowingApprovalService
                         ]);
                     }
 
+                    $oldStatus = $item->status;
+
                     $item->update([
                         'status' => 'rejected',
                         'rejection_reason' => $reason,
                     ]);
 
+                    $this->notificationService->borrowingItemStatusChanged(
+                        $item,
+                        $oldStatus,
+                        $item->status
+                    );
+
                     $rejectedCount++;
 
                 } else {
+
+                    $oldStatus = $item->status;
 
                     $item->update([
                         'status' => 'approved',
                         'rejection_reason' => null,
                     ]);
+
+                    $this->notificationService->borrowingItemStatusChanged(
+                        $item,
+                        $oldStatus,
+                        $item->status
+                    );
 
                     $approvedCount++;
                 }
