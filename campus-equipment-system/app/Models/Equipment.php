@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Patterns\Observer\HasStatusObservers;
 use Illuminate\Database\Eloquent\Model;
 
 class Equipment extends Model
 {
 
+    use HasStatusObservers;
     protected $table = 'equipment';
 
     protected $fillable = [

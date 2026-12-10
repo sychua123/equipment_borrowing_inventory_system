@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Equipment;
+use App\Patterns\Observer\LostOrDisposedAlertObserver;
+use App\Patterns\Observer\StatusHistoryObserver;
+
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Equipment::attachStatusObserver(new StatusHistoryObserver());
+        Equipment::attachStatusObserver(new LostOrDisposedAlertObserver());
     }
 }
