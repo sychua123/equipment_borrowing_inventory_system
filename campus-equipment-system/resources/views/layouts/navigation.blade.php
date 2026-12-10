@@ -2,6 +2,7 @@
 @php
     $user = Auth::user();
     $isAdmin = $user->isAdmin();
+    $isStaff = $user->isStaff();
 
     $unreadCount = $user->ticketNotifications()
         ->where('is_read', false)
@@ -68,7 +69,7 @@
                                         <button type="button" @click="borrowingOpen = !borrowingOpen" @focus="borrowingOpen = true"
                                             :aria-expanded="borrowingOpen" aria-haspopup="true"
                                             class="inline-flex items-center gap-2 px-1 pt-1 border-b-2 text-sm font-medium leading-5 transition duration-150 ease-in-out
-                                                {{ request()->routeIs('admin.borrowings.*')
+                                                                {{ request()->routeIs('admin.borrowings.*')
                         ? 'border-indigo-400 text-gray-900 dark:text-gray-100 focus:border-indigo-700'
                         : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600 focus:text-gray-700 focus:border-gray-300' }}">
                                             {{ __('Borrowing') }}
@@ -91,9 +92,8 @@
                                             class="absolute left-0 top-full z-50 mt-0 min-w-[15rem] w-max whitespace-nowrap rounded-lg bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black ring-opacity-5 dark:ring-gray-700 py-2"
                                             style="display: none;">
 
-                                            <a href="{{ route('admin.borrowings.index') }}"
-                                                class="flex items-center gap-3 whitespace-nowrap px-4 py-3 text-sm transition
-                                                    {{ request()->routeIs('admin.borrowings.*')
+                                            <a href="{{ route('admin.borrowings.index') }}" class="flex items-center gap-3 whitespace-nowrap px-4 py-3 text-sm transition
+                                                                    {{ request()->routeIs('admin.borrowings.*')
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -114,7 +114,7 @@
                                         <button type="button" @click="ticketOpen = !ticketOpen" @focus="ticketOpen = true"
                                             :aria-expanded="ticketOpen" aria-haspopup="true"
                                             class="inline-flex items-center gap-2 px-1 pt-1 border-b-2 text-sm font-medium leading-5 transition duration-150 ease-in-out
-                                                {{ request()->routeIs('tickets.*')
+                                                                {{ request()->routeIs('tickets.*')
                         ? 'border-indigo-400 text-gray-900 dark:text-gray-100'
                         : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600' }}">
                                             {{ __('Ticket') }}
@@ -129,9 +129,8 @@
                                         <div x-cloak x-show="ticketOpen" x-transition @click.outside="ticketOpen = false"
                                             class="absolute left-0 top-full z-50 min-w-[15rem] w-max whitespace-nowrap rounded-lg bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black ring-opacity-5 dark:ring-gray-700 py-2"
                                             style="display: none;">
-                                            <a href="{{ route('tickets.index') }}"
-                                                class="block whitespace-nowrap px-4 py-3 text-sm transition
-                                                    {{ request()->routeIs('tickets.index')
+                                            <a href="{{ route('tickets.index') }}" class="block whitespace-nowrap px-4 py-3 text-sm transition
+                                                                    {{ request()->routeIs('tickets.index')
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                                                 Manage Tickets
@@ -151,7 +150,7 @@
                                             @focus="studentBorrowingOpen = true" :aria-expanded="studentBorrowingOpen"
                                             aria-haspopup="true"
                                             class="inline-flex items-center gap-2 px-1 pt-1 border-b-2 text-sm font-medium leading-5 transition duration-150 ease-in-out
-                                            {{ request()->routeIs('borrowings.*')
+                                                            {{ request()->routeIs('borrowings.*')
                         ? 'border-indigo-400 text-gray-900 dark:text-gray-100'
                         : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600' }}">
                                             {{ __('Borrowing') }}
@@ -171,14 +170,14 @@
                                             style="display: none;">
 
                                             <a href="{{ route('borrowings.index') }}" class="block whitespace-nowrap px-4 py-3 text-sm transition
-                                                {{ request()->routeIs('borrowings.index')
+                                                                {{ request()->routeIs('borrowings.index')
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                                                 My Borrowings
                                             </a>
 
                                             <a href="{{ route('borrowings.create') }}" class="block px-4 py-3 text-sm transition
-                                                {{ request()->routeIs('borrowings.create')
+                                                                {{ request()->routeIs('borrowings.create')
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                                                 Request Equipment
@@ -194,7 +193,7 @@
                                         <button type="button" @click="ticketOpen = !ticketOpen" @focus="ticketOpen = true"
                                             :aria-expanded="ticketOpen" aria-haspopup="true"
                                             class="inline-flex items-center gap-2 px-1 pt-1 border-b-2 text-sm font-medium leading-5 transition duration-150 ease-in-out
-                                            {{ request()->routeIs('tickets.*')
+                                                            {{ request()->routeIs('tickets.*')
                         ? 'border-indigo-400 text-gray-900 dark:text-gray-100'
                         : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600' }}">
                                             Ticket
@@ -210,14 +209,14 @@
                                             class="absolute left-0 top-full z-50 min-w-[15rem] w-max whitespace-nowrap rounded-lg bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black ring-opacity-5 dark:ring-gray-700 py-2"
                                             style="display: none;">
                                             <a href="{{ route('tickets.index') }}" class="block whitespace-nowrap px-4 py-3 text-sm transition
-                                                {{ request()->routeIs('tickets.index')
+                                                                {{ request()->routeIs('tickets.index')
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                                                 My Tickets
                                             </a>
 
                                             <a href="{{ route('tickets.create') }}" class="block whitespace-nowrap px-4 py-3 text-sm transition
-                                                {{ request()->routeIs('tickets.create')
+                                                                {{ request()->routeIs('tickets.create')
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                                                 Submit a Ticket
@@ -225,6 +224,12 @@
                                         </div>
                                     </div>
 
+                    @endif
+
+                    @if ($isAdmin || $isStaff)
+                        <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                            {{ $isAdmin ? __('Users') : __('Students') }}
+                        </x-nav-link>
                     @endif
 
                     {{-- Notifications: All Roles --}}

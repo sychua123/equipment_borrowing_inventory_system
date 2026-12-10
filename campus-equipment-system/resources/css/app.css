@@ -2,6 +2,7 @@
 @import './module4.css';
 @import './borrowings.css';
 @import './equipment.css';
+@import './module1.css';
 
 @tailwind base;
 @tailwind components;

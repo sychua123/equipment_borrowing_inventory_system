@@ -5,6 +5,9 @@ namespace App\Providers;
 use App\Models\Equipment;
 use App\Patterns\Observer\LostOrDisposedAlertObserver;
 use App\Patterns\Observer\StatusHistoryObserver;
+use App\Models\User;
+use App\Patterns\Observer\UserActivityNotificationObserver;
+use App\Patterns\Observer\UserDeactivationObserver;
 
 use Illuminate\Support\ServiceProvider;
 
@@ -25,5 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Equipment::attachStatusObserver(new StatusHistoryObserver());
         Equipment::attachStatusObserver(new LostOrDisposedAlertObserver());
+        User::attachUserObserver(new UserDeactivationObserver());
+        User::attachUserObserver(new UserActivityNotificationObserver());
     }
 }

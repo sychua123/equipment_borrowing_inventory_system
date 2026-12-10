@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Patterns\Observer\HasUserObservers;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, HasUserObservers;
 
     protected $table = 'users';
 
@@ -16,9 +17,16 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'account_status',
         'student_staff_id',
         'phone',
     ];
+
+    public function isActive(): bool
+    {
+        return $this->account_status === 'active';
+    }
 
     protected $hidden = [
         'password',
@@ -35,6 +43,26 @@ class User extends Authenticatable
             'locked_until' => 'datetime',
             'failed_login_attempts' => 'integer',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role === 'staff';
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role === 'student';
+    }
+
+    public function canManageUsers(): bool
+    {
+        return in_array($this->role, ['admin', 'staff'], true);
     }
 
     // Borrowing relationships
@@ -148,10 +176,6 @@ class User extends Authenticatable
     }
 
     // Admin = Inventory Officer
-    public function isAdmin(): bool
-    {
-        return $this->role === 'admin';
-    }
 
     public const MAX_FAILED_ATTEMPTS = 5;
     public const LOCK_MINUTES = 15;
