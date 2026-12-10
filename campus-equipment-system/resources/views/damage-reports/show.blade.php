@@ -66,17 +66,58 @@
         <div>
             <p class="text-sm text-gray-500 mb-2">Evidence Image</p>
 
-            @if ($evidenceUrl)
-                <a href="{{ $evidenceUrl }}"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                    <img src="{{ $evidenceUrl }}"
-                         alt="Damage report evidence"
-                         class="max-w-md w-full rounded-lg border border-gray-300 shadow-sm">
-                </a>
-            @else
-                <p class="text-gray-500">No evidence image uploaded.</p>
+            
+@if ($evidenceUrl)
+    <a href="{{ $evidenceUrl }}"
+       target="_blank"
+       rel="noopener noreferrer">
+        <img src="{{ $evidenceUrl }}"
+             alt="Damage report evidence"
+             class="max-w-md w-full rounded-lg border border-gray-300 shadow-sm">
+    </a>
+@else
+    <p class="text-gray-500 mb-4">
+        No evidence image uploaded.
+    </p>
+
+    <form method="POST"
+          action="{{ route('damage-reports.upload-evidence', $damageReport) }}"
+          enctype="multipart/form-data"
+          class="space-y-3">
+
+        @csrf
+
+        <div>
+            <label for="evidence"
+                   class="block text-sm font-medium mb-2">
+                Upload Evidence Image
+            </label>
+
+            <input type="file"
+                   id="evidence"
+                   name="evidence"
+                   required
+                   accept=".jpg,.jpeg,.png,.webp"
+                   class="w-full rounded-lg border border-gray-300 p-2">
+
+            <p class="mt-1 text-xs text-gray-500">
+                Accepted formats: JPG, JPEG, PNG and WebP.
+                Maximum size: 5 MB.
+            </p>
+
+                        @error('evidence')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit"
+                            style="background-color: #4B5CE4; color: white;"
+                            class="px-4 py-2 rounded-lg hover:opacity-90">
+                        Upload Evidence Image
+                    </button>
+                </form>
             @endif
+
         </div>
     </div>
 
@@ -101,22 +142,6 @@
             <p class="text-sm text-gray-500">Current Status</p>
             <p class="font-medium">
                 {{ ucwords(str_replace('_', ' ', $damageReport->status)) }}
-            </p>
-        </div>
-
-        <div>
-            <p class="text-sm text-gray-500">Assessment Amount</p>
-            <p class="font-medium">
-                {{ $damageReport->assessment_amount !== null
-                    ? 'RM ' . number_format((float) $damageReport->assessment_amount, 2)
-                    : 'Not assessed yet' }}
-            </p>
-        </div>
-
-        <div>
-            <p class="text-sm text-gray-500">Assessed By</p>
-            <p class="font-medium">
-                {{ $damageReport->assessedBy?->name ?? 'Not assessed yet' }}
             </p>
         </div>
     </div>

@@ -101,6 +101,55 @@ class DamageReportController extends Controller
     }
 
     /**
+     * Upload evidence for an existing damage report.
+     */
+    public function uploadEvidence(
+        Request $request,
+        DamageReport $damageReport
+    ): RedirectResponse {
+
+        // Prevent replacing an existing evidence image.
+        if ($damageReport->evidence_url) {
+            return redirect()
+                ->route('damage-reports.show', $damageReport)
+                ->with('error', 'This damage report already has an evidence image.');
+        }
+
+        $validated = $request->validate([
+            'evidence' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+            ],
+        ]);
+
+        $evidencePath = null;
+
+        try {
+            // Save the new evidence image.
+            $evidencePath = $request->file('evidence')
+                ->store('damage-reports', 'public');
+
+            // Update the existing damage report.
+            $damageReport->evidence_url = $evidencePath;
+            $damageReport->save();
+
+            return redirect()
+                ->route('damage-reports.show', $damageReport)
+                ->with('success', 'Evidence image uploaded successfully.');
+
+        } catch (Throwable $exception) {
+            // Remove the uploaded image if updating the report fails.
+            if ($evidencePath !== null) {
+                Storage::disk('public')->delete($evidencePath);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
      * Display a specific damage report.
      */
     public function show(DamageReport $damageReport): View

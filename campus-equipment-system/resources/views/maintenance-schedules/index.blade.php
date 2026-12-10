@@ -12,7 +12,7 @@
         </div>
 
         <a href="{{ route('maintenance-schedules.create') }}"
-           class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+           class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700" style="color: #ffffff !important;">
             Create Schedule
         </a>
     </div>

@@ -22,6 +22,9 @@ class MaintenanceRecord extends Model
         'completion_date',
         'status',
         'remarks',
+        'equipment_sync_status',
+        'equipment_sync_error',
+        'equipment_synced_at',
     ];
 
     protected function casts(): array
@@ -32,6 +35,7 @@ class MaintenanceRecord extends Model
             'completion_date' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
+            'equipment_synced_at' => 'datetime',
         ];
     }
 

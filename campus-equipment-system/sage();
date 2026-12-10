@@ -1,0 +1,232 @@
+[90m= [39m<<<[32mEOS[39m
+  [32m{[39m
+  [32m    "message": "The GET method is not supported for route api/m1/equipment/1/status. Supported methods: PATCH.",[39m
+  [32m    "exception": "Symfony[39m\\\\[32mComponent[39m\\\\[32mHttpKernel[39m\\\\[32mException[39m\\\\[32mMethodNotAllowedHttpException",[39m
+  [32m    "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Routing/AbstractRouteCollection.php",[39m
+  [32m    "line": 130,[39m
+  [32m    "trace": [[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Routing/AbstractRouteCollection.php",[39m
+  [32m            "line": 115,[39m
+  [32m            "function": "requestMethodNotAllowed",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mRouting[39m\\\\[32mAbstractRouteCollection",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Routing/AbstractRouteCollection.php",[39m
+  [32m            "line": 41,[39m
+  [32m            "function": "getRouteForMethods",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mRouting[39m\\\\[32mAbstractRouteCollection",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Routing/RouteCollection.php",[39m
+  [32m            "line": 184,[39m
+  [32m            "function": "handleMatchedRoute",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mRouting[39m\\\\[32mAbstractRouteCollection",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Routing/Router.php",[39m
+  [32m            "line": 777,[39m
+  [32m            "function": "match",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mRouting[39m\\\\[32mRouteCollection",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Routing/Router.php",[39m
+  [32m            "line": 764,[39m
+  [32m            "function": "findRoute",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mRouting[39m\\\\[32mRouter",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Routing/Router.php",[39m
+  [32m            "line": 753,[39m
+  [32m            "function": "dispatchToRoute",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mRouting[39m\\\\[32mRouter",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",[39m
+  [32m            "line": 200,[39m
+  [32m            "function": "dispatch",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mRouting[39m\\\\[32mRouter",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 180,[39m
+  [32m            "function": "{closure:Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mKernel::dispatchToRouter():197}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mKernel",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",[39m
+  [32m            "line": 21,[39m
+  [32m            "function": "{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::prepareDestination():178}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/ConvertEmptyStringsToNull.php",[39m
+  [32m            "line": 31,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mTransformsRequest",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mConvertEmptyStringsToNull",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TransformsRequest.php",[39m
+  [32m            "line": 21,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/TrimStrings.php",[39m
+  [32m            "line": 51,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mTransformsRequest",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mTrimStrings",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePostSize.php",[39m
+  [32m            "line": 27,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mValidatePostSize",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/PreventRequestsDuringMaintenance.php",[39m
+  [32m            "line": 109,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mPreventRequestsDuringMaintenance",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Http/Middleware/HandleCors.php",[39m
+  [32m            "line": 74,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mHandleCors",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Http/Middleware/TrustProxies.php",[39m
+  [32m            "line": 58,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mTrustProxies",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Middleware/InvokeDeferredCallbacks.php",[39m
+  [32m            "line": 22,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mInvokeDeferredCallbacks",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Http/Middleware/ValidatePathEncoding.php",[39m
+  [32m            "line": 26,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 219,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mHttp[39m\\\\[32mMiddleware[39m\\\\[32mValidatePathEncoding",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Pipeline/Pipeline.php",[39m
+  [32m            "line": 137,[39m
+  [32m            "function": "{closure:{closure:Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline::carry():194}:195}",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",[39m
+  [32m            "line": 175,[39m
+  [32m            "function": "then",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mPipeline[39m\\\\[32mPipeline",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Http/Kernel.php",[39m
+  [32m            "line": 144,[39m
+  [32m            "function": "sendRequestThroughRouter",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mKernel",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/Application.php",[39m
+  [32m            "line": 1220,[39m
+  [32m            "function": "handle",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mHttp[39m\\\\[32mKernel",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/public/index.php",[39m
+  [32m            "line": 20,[39m
+  [32m            "function": "handleRequest",[39m
+  [32m            "class": "Illuminate[39m\\\\[32mFoundation[39m\\\\[32mApplication",[39m
+  [32m            "type": "->"[39m
+  [32m        },[39m
+  [32m        {[39m
+  [32m            "file": "/home/sychua/integrative-programming/equipment_borrowing_inventory_system/campus-equipment-system/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",[39m
+  [32m            "line": 23,[39m
+  [32m            "function": "require_once"[39m
+  [32m        }[39m
+  [32m    ][39m
+  [32m}[39m
+  [32mEOS[39m

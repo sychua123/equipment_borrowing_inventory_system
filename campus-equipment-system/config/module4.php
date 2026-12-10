@@ -38,7 +38,7 @@ return [
     'api_key' => env('MODULE_API_KEY', 'local-dev-key'),
 
     // Give up on another module's API after this many seconds
-    'api_timeout' => 5,
+    'api_timeout' => 10,
 
     // Reuse the last successful API answer for this many minutes
     'snapshot_minutes' => 5,

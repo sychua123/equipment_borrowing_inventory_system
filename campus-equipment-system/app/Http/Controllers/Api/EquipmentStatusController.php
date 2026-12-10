@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Equipment;
 use App\Support\Ifa;
 use App\Services\Inventory\EquipmentStatusService;
 use DomainException;
-use App\Models\Equipment;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +28,11 @@ class EquipmentStatusController extends Controller
             'requestID' => ['required', 'string', 'uuid'],
             'timeStamp' => ['required', 'date'],
             'data' => ['required', 'array'],
-            'data.status' => ['required', 'string', 'in:borrowed'],
+            'data.status' => [
+                'required',
+                'string',
+                'in:borrowed,under_maintenance,available,retired',
+            ],
             'data.remarks' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -42,15 +46,59 @@ class EquipmentStatusController extends Controller
         }
 
         try {
-            $equipment = $equipmentStatusService->markAsBorrowed(
-                $equipmentId
-            );
+            $newStatus = $request->input('data.status');
+            $remarks = $request->input('data.remarks');
+
+            $currentEquipment = Equipment::query()
+                ->findOrFail($equipmentId);
+
+            $previousStatus = $currentEquipment->status;
+
+            // Avoid unnecessary updates and duplicate observer notifications.
+            if ($previousStatus === $newStatus) {
+                return Ifa::success($requestId, [
+                    'equipmentID' => $currentEquipment->id,
+                    'assetTag' => $currentEquipment->asset_tag,
+                    'equipmentName' => $currentEquipment->equipment_name,
+                    'previousStatus' => $previousStatus,
+                    'currentStatus' => $currentEquipment->status,
+                    'updatedAt' => $currentEquipment->updated_at?->format('Y-m-d H:i:s'),
+                    'message' => 'Equipment already has the requested status.',
+                ]);
+            }
+
+            // Dispatch the requested status change to the appropriate service method.
+            $equipment = match ($newStatus) {
+                'borrowed' => $equipmentStatusService->markAsBorrowed(
+                    $equipmentId,
+                    null,
+                    $remarks
+                ),
+
+                'under_maintenance' => $equipmentStatusService->markAsUnderMaintenance(
+                    $equipmentId,
+                    null,
+                    $remarks
+                ),
+
+                'available' => $equipmentStatusService->markAsAvailable(
+                    $equipmentId,
+                    null,
+                    $remarks
+                ),
+
+                'retired' => $equipmentStatusService->markAsRetired(
+                    $equipmentId,
+                    null,
+                    $remarks
+                ),
+            };
 
             return Ifa::success($requestId, [
                 'equipmentID' => $equipment->id,
                 'assetTag' => $equipment->asset_tag,
                 'equipmentName' => $equipment->equipment_name,
-                'previousStatus' => 'available',
+                'previousStatus' => $previousStatus,
                 'currentStatus' => $equipment->status,
                 'updatedAt' => $equipment->updated_at?->format('Y-m-d H:i:s'),
             ]);

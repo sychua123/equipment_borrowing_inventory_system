@@ -12,30 +12,19 @@ class EquipmentStatusService
     /**
      * Mark equipment as borrowed when Admin issues it.
      */
-    public function markAsBorrowed(int $equipmentId): Equipment
-    {
-        return DB::transaction(function () use ($equipmentId) {
-
-            $equipment = Equipment::query()
-                ->lockForUpdate()
-                ->find($equipmentId);
-
-            if (! $equipment) {
-                throw (new ModelNotFoundException())
-                    ->setModel(Equipment::class, [$equipmentId]);
-            }
-
-            if ($equipment->status !== 'available') {
-                throw new DomainException(
-                    'Equipment cannot be issued because it is not currently available.'
-                );
-            }
-
-            $equipment->status = 'borrowed';
-            $equipment->saveOrFail();
-
-            return $equipment->fresh();
-        });
+    public function markAsBorrowed(
+        int $equipmentId,
+        ?int $changedBy = null,
+        ?string $remarks = null
+    ): Equipment {
+        return $this->changeEquipmentStatus(
+            $equipmentId,
+            'available',
+            'borrowed',
+            $changedBy,
+            $remarks,
+            'Equipment cannot be issued because it is not currently available.'
+        );
     }
 
     /**
@@ -43,51 +32,125 @@ class EquipmentStatusService
      */
     public function markAsReturned(
         int $equipmentId,
-        string $returnCondition
+        string $returnCondition,
+        ?int $changedBy = null,
+        ?string $remarks = null
     ): Equipment {
-        return DB::transaction(function () use (
+        $newStatus = match ($returnCondition) {
+            'good' => 'available',
+            'minor_damage', 'major_damage' => 'under_maintenance',
+            default => throw new DomainException(
+                'Invalid return condition.'
+            ),
+        };
+
+        return $this->changeEquipmentStatus(
             $equipmentId,
-            $returnCondition
-        ) {
-
-            $equipment = Equipment::query()
-                ->lockForUpdate()
-                ->find($equipmentId);
-
-            if (! $equipment) {
-                throw (new ModelNotFoundException())
-                    ->setModel(Equipment::class, [$equipmentId]);
-            }
-
-            if ($equipment->status !== 'borrowed') {
-                throw new DomainException(
-                    'Equipment cannot be returned because it is not currently borrowed.'
-                );
-            }
-
-            $newStatus = match ($returnCondition) {
-                'good' => 'available',
-                'minor_damage', 'major_damage' => 'under_maintenance',
-                default => throw new DomainException(
-                    'Invalid return condition.'
-                ),
-            };
-
-            $equipment->status = $newStatus;
-            $equipment->saveOrFail();
-
-            return $equipment->fresh();
-        });
+            'borrowed',
+            $newStatus,
+            $changedBy,
+            $remarks,
+            'Equipment cannot be returned because it is not currently borrowed.'
+        );
     }
 
     /**
      * Mark borrowed equipment as lost.
-     * Lost equipment is handled separately from physical returns.
      */
-    public function markAsLost(int $equipmentId): Equipment
-    {
-        return DB::transaction(function () use ($equipmentId) {
+    public function markAsLost(
+        int $equipmentId,
+        ?int $changedBy = null,
+        ?string $remarks = null
+    ): Equipment {
+        return $this->changeEquipmentStatus(
+            $equipmentId,
+            'borrowed',
+            'lost',
+            $changedBy,
+            $remarks,
+            'Only borrowed equipment can be marked as lost.'
+        );
+    }
 
+    /**
+     * Mark equipment as under maintenance.
+     * Used by Module 3.
+     */
+    public function markAsUnderMaintenance(
+        int $equipmentId,
+        ?int $changedBy = null,
+        ?string $remarks = null
+    ): Equipment {
+        return $this->changeEquipmentStatus(
+            $equipmentId,
+            'available',
+            'under_maintenance',
+            $changedBy,
+            $remarks,
+            'Only available equipment can be moved into maintenance.'
+        );
+    }
+
+    /**
+     * Mark equipment as available after successful maintenance.
+     * Used by Module 3.
+     */
+    public function markAsAvailable(
+        int $equipmentId,
+        ?int $changedBy = null,
+        ?string $remarks = null
+    ): Equipment {
+        return $this->changeEquipmentStatus(
+            $equipmentId,
+            'under_maintenance',
+            'available',
+            $changedBy,
+            $remarks,
+            'Only equipment under maintenance can be marked as available.'
+        );
+    }
+
+    /**
+     * Retire equipment when it cannot be repaired.
+     * Used by Module 3.
+     */
+    public function markAsRetired(
+        int $equipmentId,
+        ?int $changedBy = null,
+        ?string $remarks = null
+    ): Equipment {
+        return $this->changeEquipmentStatus(
+            $equipmentId,
+            'under_maintenance',
+            'retired',
+            $changedBy,
+            $remarks,
+            'Only equipment under maintenance can be retired.'
+        );
+    }
+
+    /**
+     * Shared status update method.
+     *
+     * All status changes go through Equipment::changeStatus()
+     * so the Observer pattern can record and react to changes.
+     */
+    private function changeEquipmentStatus(
+        int $equipmentId,
+        string $expectedStatus,
+        string $newStatus,
+        ?int $changedBy,
+        ?string $remarks,
+        string $errorMessage
+    ): Equipment {
+        return DB::transaction(function () use (
+            $equipmentId,
+            $expectedStatus,
+            $newStatus,
+            $changedBy,
+            $remarks,
+            $errorMessage
+        ) {
             $equipment = Equipment::query()
                 ->lockForUpdate()
                 ->find($equipmentId);
@@ -97,14 +160,15 @@ class EquipmentStatusService
                     ->setModel(Equipment::class, [$equipmentId]);
             }
 
-            if ($equipment->status !== 'borrowed') {
-                throw new DomainException(
-                    'Only borrowed equipment can be marked as lost.'
-                );
+            if ($equipment->status !== $expectedStatus) {
+                throw new DomainException($errorMessage);
             }
 
-            $equipment->status = 'lost';
-            $equipment->saveOrFail();
+            $equipment->changeStatus(
+                $newStatus,
+                $changedBy,
+                $remarks
+            );
 
             return $equipment->fresh();
         });
