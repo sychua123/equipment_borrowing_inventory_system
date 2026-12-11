@@ -18,14 +18,16 @@
             </a>
 
             <a href="{{ route('maintenance-schedules.edit', $maintenanceSchedule) }}"
-               class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+               style="color: #FFFFFF !important;"
+               class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-700">
                 Edit Schedule
             </a>
 
             <a href="{{ route('equipment.maintenance-history', $maintenanceSchedule->equipment) }}"
-                class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
-                    View Equipment Maintenance History
-                </a>
+               style="color: #FFFFFF !important;"
+               class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold hover:bg-indigo-700">
+                View Equipment Maintenance History
+            </a>
         </div>
     </div>
 

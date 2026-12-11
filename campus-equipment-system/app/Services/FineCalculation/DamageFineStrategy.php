@@ -8,14 +8,17 @@ class DamageFineStrategy implements FineCalculationStrategy
 {
     public function calculate(BorrowingItem $item): float
     {
-        // Retrieve all completed damage assessments
+        // Retrieve completed damage assessments
         // for this borrowing item.
         $assessedAmount = $item->damageReports()
             ->whereIn('incident_type', [
                 'minor_damage',
-                'major_damage'
+                'major_damage',
             ])
-            ->where('status', 'assessed')
+            ->whereIn('status', [
+                'assessed',
+                'resolved',
+            ])
             ->whereNotNull('assessment_amount')
             ->sum('assessment_amount');
 
@@ -25,7 +28,7 @@ class DamageFineStrategy implements FineCalculationStrategy
             return 0.00;
         }
 
-        // Use the assessment amount provided by Module 3.
+        // Use the repair/assessment amount provided by Module 3.
         return round((float) $assessedAmount, 2);
     }
 }

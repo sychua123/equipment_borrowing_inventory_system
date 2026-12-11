@@ -25,6 +25,9 @@ class MaintenanceRecord extends Model
         'equipment_sync_status',
         'equipment_sync_error',
         'equipment_synced_at',
+        'damage_fine_sync_status',
+        'damage_fine_sync_error',
+        'damage_fine_synced_at',
     ];
 
     protected function casts(): array
@@ -36,6 +39,7 @@ class MaintenanceRecord extends Model
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
             'equipment_synced_at' => 'datetime',
+            'damage_fine_synced_at' => 'datetime',
         ];
     }
 

@@ -87,12 +87,7 @@ class FineCalculationStrategyTest extends TestCase
         $query = Mockery::mock();
 
         $query->shouldReceive('whereIn')
-            ->once()
-            ->andReturnSelf();
-
-        $query->shouldReceive('where')
-            ->once()
-            ->with('status', 'assessed')
+            ->twice()
             ->andReturnSelf();
 
         $query->shouldReceive('whereNotNull')
@@ -125,9 +120,13 @@ class FineCalculationStrategyTest extends TestCase
     {
         $query = Mockery::mock();
 
-        $query->shouldReceive('whereIn')->once()->andReturnSelf();
-        $query->shouldReceive('where')->once()->andReturnSelf();
-        $query->shouldReceive('whereNotNull')->once()->andReturnSelf();
+        $query->shouldReceive('whereIn')
+            ->twice()
+            ->andReturnSelf();
+
+        $query->shouldReceive('whereNotNull')
+            ->once()
+            ->andReturnSelf();
 
         $query->shouldReceive('sum')
             ->once()

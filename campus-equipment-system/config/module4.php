@@ -23,6 +23,7 @@ return [
         'paths' => [
             'borrowing_records' => '/api/m2/borrowing-records',
             'overdue_records' => '/api/m2/overdue-records',
+            'damage_repair_completed' => '/api/m2/damage-repair-completed',
         ],
     ],
 
