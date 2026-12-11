@@ -71,6 +71,23 @@ class TicketTest extends TestCase
         $this->assertDatabaseHas('notifications', ['user_id' => $admin->id, 'notification_type' => 'new_ticket']);
     }
 
+    // Every item in the equipment dropdown must have a row the ticket can point at,
+    // otherwise saving hits the tickets -> equipment foreign key and shows a 500 error.
+    public function test_fault_ticket_can_be_submitted_for_every_listed_equipment(): void
+    {
+        $user = User::factory()->create();
+        $ids = array_column(app(\App\Services\EquipmentService::class)->selectable(), 'id');
+
+        foreach ($ids as $id) {
+            $this->actingAs($user)
+                ->post('/tickets', $this->validTicket(['equipment_id' => $id]))
+                ->assertSessionHasNoErrors()
+                ->assertRedirect();
+        }
+
+        $this->assertDatabaseCount('tickets', count($ids));
+    }
+
     public function test_fault_ticket_needs_equipment(): void
     {
         $user = User::factory()->create();

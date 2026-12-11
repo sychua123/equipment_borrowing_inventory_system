@@ -6,13 +6,20 @@
 
 namespace Database\Seeders;
 
+use App\Services\Api\MockModuleData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 class PlaceholderEquipmentSeeder extends Seeder
 {
-    // The IDs used by the built-in fake data (MockModuleData) and by the sample tickets
-    private const IDS = [3, 4, 6, 7, 9, 11];
+    // Every ID the built-in fake data (MockModuleData) offers in the equipment dropdown.
+    // Taken from the fake data itself, so a Fault ticket on any listed item has a row to point at.
+    private function ids(): array
+    {
+        $answer = app(MockModuleData::class)->respond(config('module4.module1.paths.equipment'), []);
+
+        return array_column($answer['data'] ?? [], 'equipmentID');
+    }
 
     public function run(): void
     {
@@ -24,7 +31,7 @@ class PlaceholderEquipmentSeeder extends Seeder
             ['id' => 1, 'location_name' => 'Placeholder', 'building' => null, 'room_number' => null, 'description' => 'Temporary until Module 1 data is loaded'],
         ]);
 
-        foreach (self::IDS as $id) {
+        foreach ($this->ids() as $id) {
             DB::table('equipment')->insertOrIgnore([
                 'id' => $id,
                 'category_id' => 1,
