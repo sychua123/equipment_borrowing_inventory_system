@@ -8,14 +8,15 @@ use App\Models\RepairRecord;
 use App\Models\User;
 use App\Services\Maintenance\MaintenanceFactory;
 use App\Services\Maintenance\MaintenanceService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
 
 class MaintenanceTemplateTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseTransactions;
 
     protected User $admin;
     protected int $equipmentId;
@@ -23,6 +24,29 @@ class MaintenanceTemplateTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Http::fake(function ($request) {
+            $path = parse_url($request->url(), PHP_URL_PATH);
+
+            preg_match(
+                '~/equipment/(\d+)/status$~',
+                $path,
+                $matches
+            );
+
+            $equipmentId = (int) ($matches[1] ?? 0);
+
+            $payload = $request->data();
+
+            return Http::response([
+                'status' => 'S',
+                'message' => 'Equipment status updated successfully.',
+                'data' => [
+                    'equipmentID' => $equipmentId,
+                    'currentStatus' => $payload['data']['status'] ?? null,
+                ],
+            ], 200);
+        });
 
         // Create an admin user.
         $this->admin = User::factory()->create([
