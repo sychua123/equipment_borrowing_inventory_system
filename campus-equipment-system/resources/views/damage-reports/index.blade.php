@@ -18,7 +18,7 @@
         {{-- Create Damage Report Button --}}
         
         <a href="{{ route('damage-reports.create') }}"
-        style="color: #ffffff !important; background-color: #4f46e5 !important;"
+        style="color: #ffffff !important; background-color: #4F46E5 !important;"
         class="inline-flex items-center justify-center px-5 py-3
                 font-semibold text-sm rounded-lg shadow-sm
                 hover:opacity-90 transition-opacity duration-200

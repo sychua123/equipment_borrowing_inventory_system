@@ -31,6 +31,7 @@
         </div>
     @endif
 
+    {{-- Equipment Information --}}
     <div class="rounded-lg border border-gray-200 bg-white p-6">
         <h2 class="mb-4 text-lg font-semibold text-gray-900">
             Equipment Information
@@ -141,15 +142,109 @@
             </div>
         @endif
 
-        
         @if ($maintenanceRecord->equipment)
-            <a href="{{ route('equipment.maintenance-history', $maintenanceRecord->equipment) }}"
-            style="color: #ffffff !important; background-color: #4f46e5 !important;"
-            class="inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity duration-200">
-                View Equipment Maintenance History
-            </a>
+            <div class="mt-5">
+                <a href="{{ route('equipment.maintenance-history', $maintenanceRecord->equipment) }}"
+                   style="color: #ffffff !important; background-color: #4f46e5 !important;"
+                   class="inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity duration-200">
+                    View Equipment Maintenance History
+                </a>
+            </div>
         @endif
+    </div>
 
+    {{-- Module 1 Equipment Status Synchronization --}}
+    @php
+        $syncStatus = $maintenanceRecord->equipment_sync_status ?? 'not_required';
+
+        $syncStatusClass = match ($syncStatus) {
+            'synchronized' => 'bg-green-100 text-green-800',
+            'pending' => 'bg-yellow-100 text-yellow-800',
+            'failed' => 'bg-red-100 text-red-800',
+            default => 'bg-gray-100 text-gray-700',
+        };
+    @endphp
+
+    <div class="rounded-lg border border-gray-200 bg-white p-6">
+        <h2 class="mb-2 text-lg font-semibold text-gray-900">
+            Module 1 Equipment Status Synchronization
+        </h2>
+
+        <p class="mb-4 text-sm text-gray-600">
+            This section shows whether the equipment status has been successfully
+            updated in Module 1 through the equipment status API.
+        </p>
+
+        <div class="space-y-3">
+            <div>
+                <span class="text-sm text-gray-500">
+                    Synchronization Status
+                </span>
+
+                <div class="mt-1">
+                    <span class="inline-flex rounded-full px-3 py-1 text-sm font-semibold {{ $syncStatusClass }}">
+                        {{ ucwords(str_replace('_', ' ', $syncStatus)) }}
+                    </span>
+                </div>
+            </div>
+
+            @if ($maintenanceRecord->equipment_synced_at)
+                <div>
+                    <span class="text-sm text-gray-500">
+                        Last Successful Synchronization
+                    </span>
+
+                    <p class="font-medium text-gray-900">
+                        {{ $maintenanceRecord->equipment_synced_at->format('d M Y, h:i A') }}
+                    </p>
+                </div>
+            @endif
+
+            @if ($syncStatus === 'failed' && $maintenanceRecord->equipment_sync_error)
+                <div class="rounded-lg border border-red-200 bg-red-50 p-4">
+                    <h3 class="mb-2 text-sm font-semibold text-red-800">
+                        Synchronization Error
+                    </h3>
+
+                    <p class="whitespace-pre-line break-words text-sm text-red-700">
+                        {{ $maintenanceRecord->equipment_sync_error }}
+                    </p>
+                </div>
+            @endif
+
+            @if (in_array($syncStatus, ['failed', 'pending'], true))
+                <div class="border-t border-gray-200 pt-4">
+                    <p class="mb-3 text-sm text-gray-600">
+                        The equipment status has not yet been confirmed by Module 1.
+                        You can retry the synchronization without repeating the
+                        maintenance process.
+                    </p>
+
+                    <form method="POST"
+                          action="{{ route('maintenance-records.retry-sync', $maintenanceRecord) }}"
+                          onsubmit="return confirm('Are you sure you want to retry equipment status synchronization?');">
+                        @csrf
+
+                        <button type="submit"
+                                style="color: #ffffff !important; background-color: #d97706 !important;"
+                                class="rounded-lg px-4 py-2 text-sm font-semibold shadow-sm hover:opacity-90">
+                            Retry Synchronization
+                        </button>
+                    </form>
+                </div>
+            @elseif ($syncStatus === 'synchronized')
+                <div class="rounded-lg border border-green-200 bg-green-50 p-3">
+                    <p class="text-sm text-green-800">
+                        Equipment status has been successfully synchronized
+                        with Module 1.
+                    </p>
+                </div>
+            @else
+                <p class="text-sm text-gray-500">
+                    Equipment status synchronization has not been requested yet.
+                </p>
+            @endif
+        </div>
     </div>
 
     {{-- Start maintenance --}}

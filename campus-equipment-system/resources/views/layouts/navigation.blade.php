@@ -7,6 +7,18 @@
     $unreadCount = $user->ticketNotifications()
         ->where('is_read', false)
         ->count();
+
+    // Number of unpaid fines belonging to the signed-in student or staff member.
+    $unpaidFineCount = 0;
+
+    if (!$isAdmin) {
+        $unpaidFineCount = \App\Models\Fine::query()
+            ->where('payment_status', 'unpaid')
+            ->whereHas('borrowingItem.borrowingRequest', function ($query) use ($user) {
+                $query->where('user_id', $user->id);
+            })
+            ->count();
+    }
 @endphp
 
 <nav x-data="{ open: false, borrowingOpen: false }"
@@ -42,25 +54,60 @@
                                         {{ __('Equipment') }}
                                     </x-nav-link>
 
-                                    <x-nav-link :href="route('damage-reports.index')" :active="request()->routeIs('damage-reports.*')">
+                                    <x-nav-link :href="route('damage-reports.index')" :active="request()->routeIs('damage-reports.*')" class="whitespace-nowrap">
                                         {{ __('Damage Reports') }}
                                     </x-nav-link>
 
-                                    {{-- Module 3: Maintenance Records --}}
-                                    <x-nav-link :href="route('maintenance-records.index')"
-                                        :active="request()->routeIs('maintenance-records.*')">
-                                        {{ __('Maintenance Records') }}
-                                    </x-nav-link>
+                                    {{-- Module 3: Combined Maintenance Dropdown --}}
+                                    <div class="relative inline-flex items-center" x-data="{ maintenanceOpen: false }"
+                                        @mouseenter="maintenanceOpen = true" @mouseleave="maintenanceOpen = false"
+                                        @keydown.escape.window="maintenanceOpen = false">
 
-                                    <x-nav-link :href="route('maintenance-schedules.index')"
-                                        :active="request()->routeIs('maintenance-schedules.*')">
-                                        {{ __('Maintenance Schedules') }}
-                                    </x-nav-link>
+                                        <button type="button" @click="maintenanceOpen = !maintenanceOpen"
+                                            @focus="maintenanceOpen = true" :aria-expanded="maintenanceOpen" aria-haspopup="true"
+                                            class="inline-flex items-center gap-2 px-1 pt-1 border-b-2 text-sm font-medium leading-5 transition duration-150 ease-in-out
+                                                {{ request()->routeIs('maintenance-records.*', 'maintenance-schedules.*')
+                        ? 'border-indigo-400 text-gray-900 dark:text-gray-100'
+                        : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-gray-600' }}">
+                                            {{ __('Maintenance') }}
+                                            <svg class="w-4 h-4 transition-transform duration-200"
+                                                :class="{ 'rotate-180': maintenanceOpen }" fill="none" stroke="currentColor"
+                                                viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                    d="M19 9l-7 7-7-7" />
+                                            </svg>
+                                        </button>
 
-                                    <x-nav-link :href="route('maintenance-schedules.upcoming')"
-                                        :active="request()->routeIs('maintenance-schedules.upcoming')">
-                                        {{ __('Upcoming Maintenance') }}
-                                    </x-nav-link>
+                                        <div x-cloak x-show="maintenanceOpen" x-transition
+                                            @click.outside="maintenanceOpen = false"
+                                            class="absolute left-0 top-full z-50 min-w-[15rem] w-max whitespace-nowrap rounded-lg bg-white dark:bg-gray-800 shadow-lg ring-1 ring-black ring-opacity-5 dark:ring-gray-700 py-2"
+                                            style="display: none;">
+
+                                            <a href="{{ route('maintenance-records.index') }}"
+                                                class="block whitespace-nowrap px-4 py-3 text-sm transition
+                                                    {{ request()->routeIs('maintenance-records.*')
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
+                                                Maintenance Records
+                                            </a>
+
+                                            <a href="{{ route('maintenance-schedules.index') }}"
+                                                class="block whitespace-nowrap px-4 py-3 text-sm transition
+                                                    {{ request()->routeIs('maintenance-schedules.index')
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
+                                                Maintenance Schedules
+                                            </a>
+
+                                            <a href="{{ route('maintenance-schedules.upcoming') }}"
+                                                class="block whitespace-nowrap px-4 py-3 text-sm transition
+                                                    {{ request()->routeIs('maintenance-schedules.upcoming')
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
+                                                Upcoming Maintenance
+                                            </a>
+                                        </div>
+                                    </div>
 
                                     {{-- Admin Borrowing Dropdown --}}
                                     <div class="relative inline-flex items-center" @mouseenter="borrowingOpen = true"
@@ -181,6 +228,18 @@
                         ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
                         : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
                                                 Request Equipment
+                                            </a>
+
+                                            <a href="{{ route('fines.index') }}" class="flex items-center justify-between gap-4 px-4 py-3 text-sm transition
+                                                                {{ request()->routeIs('fines.*')
+                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300'
+                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700' }}">
+                                                <span>My Fines</span>
+                                                @if ($unpaidFineCount > 0)
+                                                    <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">
+                                                        {{ $unpaidFineCount }}
+                                                    </span>
+                                                @endif
                                             </a>
 
                                         </div>
@@ -332,21 +391,35 @@
                     {{ __('Damage Reports') }}
                 </x-responsive-nav-link>
 
-                {{-- Module 3: Maintenance Records --}}
-                <x-responsive-nav-link :href="route('maintenance-records.index')"
-                    :active="request()->routeIs('maintenance-records.*')">
-                    {{ __('Maintenance Records') }}
-                </x-responsive-nav-link>
+                {{-- Mobile Maintenance Dropdown --}}
+                <div x-data="{ mobileMaintenanceOpen: false }">
+                    <button @click="mobileMaintenanceOpen = !mobileMaintenanceOpen"
+                        class="flex w-full items-center justify-between px-4 py-2 text-start text-base font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-900 transition">
+                        <span>{{ __('Maintenance') }}</span>
+                        <svg class="w-4 h-4 transition-transform" :class="{ 'rotate-180': mobileMaintenanceOpen }"
+                            fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
 
-                <x-responsive-nav-link :href="route('maintenance-schedules.index')"
-                    :active="request()->routeIs('maintenance-schedules.*')">
-                    {{ __('Maintenance Schedules') }}
-                </x-responsive-nav-link>
+                    <div x-show="mobileMaintenanceOpen" x-transition x-cloak style="display: none;"
+                        class="ps-6 py-1 space-y-1">
+                        <x-responsive-nav-link :href="route('maintenance-records.index')"
+                            :active="request()->routeIs('maintenance-records.*')">
+                            Maintenance Records
+                        </x-responsive-nav-link>
 
-                <x-responsive-nav-link :href="route('maintenance-schedules.upcoming')"
-                    :active="request()->routeIs('maintenance-schedules.upcoming')">
-                    {{ __('Upcoming Maintenance') }}
-                </x-responsive-nav-link>
+                        <x-responsive-nav-link :href="route('maintenance-schedules.index')"
+                            :active="request()->routeIs('maintenance-schedules.index')">
+                            Maintenance Schedules
+                        </x-responsive-nav-link>
+
+                        <x-responsive-nav-link :href="route('maintenance-schedules.upcoming')"
+                            :active="request()->routeIs('maintenance-schedules.upcoming')">
+                            Upcoming Maintenance
+                        </x-responsive-nav-link>
+                    </div>
+                </div>
                 {{-- Mobile Borrowing Dropdown --}}
                 <div x-data="{ mobileBorrowingOpen: false }">
 
@@ -417,6 +490,18 @@
                         <x-responsive-nav-link :href="route('borrowings.create')"
                             :active="request()->routeIs('borrowings.create')">
                             Request Equipment
+                        </x-responsive-nav-link>
+
+                        <x-responsive-nav-link :href="route('fines.index')"
+                            :active="request()->routeIs('fines.*')">
+                            <span class="flex w-full items-center justify-between gap-4">
+                                <span>My Fines</span>
+                                @if ($unpaidFineCount > 0)
+                                    <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">
+                                        {{ $unpaidFineCount }}
+                                    </span>
+                                @endif
+                            </span>
                         </x-responsive-nav-link>
 
                     </div>

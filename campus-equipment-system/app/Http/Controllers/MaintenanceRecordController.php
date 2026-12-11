@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
 
 class MaintenanceRecordController extends Controller
 {
@@ -91,8 +92,6 @@ class MaintenanceRecordController extends Controller
             ],
         ]);
 
-        // Preventive maintenance must use an active schedule
-        // belonging to the selected equipment.
         if ($validated['maintenance_type'] === 'preventive') {
             if (empty($validated['maintenance_schedule_id'])) {
                 throw ValidationException::withMessages([
@@ -115,7 +114,10 @@ class MaintenanceRecordController extends Controller
                 ]);
             }
 
-            if ((int) $schedule->equipment_id !== (int) $validated['equipment_id']) {
+            if (
+                (int) $schedule->equipment_id
+                !== (int) $validated['equipment_id']
+            ) {
                 throw ValidationException::withMessages([
                     'maintenance_schedule_id' =>
                         'The selected schedule does not belong to this equipment.',
@@ -123,14 +125,15 @@ class MaintenanceRecordController extends Controller
             }
         }
 
-        // If a damage report is selected, ensure it belongs
-        // to the selected equipment and is not a lost-equipment report.
         if (!empty($validated['damage_report_id'])) {
             $damageReport = DamageReport::findOrFail(
                 $validated['damage_report_id']
             );
 
-            if ((int) $damageReport->equipment_id !== (int) $validated['equipment_id']) {
+            if (
+                (int) $damageReport->equipment_id
+                !== (int) $validated['equipment_id']
+            ) {
                 throw ValidationException::withMessages([
                     'damage_report_id' =>
                         'The selected damage report does not belong to this equipment.',
@@ -192,13 +195,26 @@ class MaintenanceRecordController extends Controller
     ) {
         try {
             $maintenanceService->startMaintenance($maintenanceRecord);
+
         } catch (InvalidArgumentException $exception) {
             return back()->with('error', $exception->getMessage());
+
+        } catch (RuntimeException $exception) {
+            return back()->with(
+                'error',
+                'The maintenance record may have been started, '
+                . 'but the equipment status could not be synchronized '
+                . 'with Module 1. Please retry synchronization. '
+                . $exception->getMessage()
+            );
         }
 
         return redirect()
             ->route('maintenance-records.show', $maintenanceRecord)
-            ->with('success', 'Maintenance has been started.');
+            ->with(
+                'success',
+                'Maintenance has been started and equipment status synchronized.'
+            );
     }
 
     /**
@@ -264,12 +280,69 @@ class MaintenanceRecordController extends Controller
                 $details,
                 Auth::id()
             );
+
         } catch (InvalidArgumentException $exception) {
             return back()->with('error', $exception->getMessage());
+
+        } catch (RuntimeException $exception) {
+            return back()->with(
+                'error',
+                'The maintenance record may have been completed, '
+                . 'but the equipment status could not be synchronized '
+                . 'with Module 1. Please retry synchronization. '
+                . $exception->getMessage()
+            );
         }
 
         return redirect()
             ->route('maintenance-records.show', $maintenanceRecord)
-            ->with('success', 'Maintenance process completed successfully.');
+            ->with(
+                'success',
+                'Maintenance completed and equipment status synchronized successfully.'
+            );
+    }
+
+    /**
+     * Retry synchronization with Module 1.
+     *
+     * This does not execute the maintenance process again.
+     */
+    public function retrySync(
+        MaintenanceRecord $maintenanceRecord,
+        MaintenanceService $maintenanceService
+    ) {
+        if (!in_array(
+            $maintenanceRecord->equipment_sync_status,
+            ['failed', 'pending'],
+            true
+        )) {
+            return back()->with(
+                'error',
+                'This maintenance record does not require synchronization retry.'
+            );
+        }
+
+        try {
+            $maintenanceService->retryEquipmentStatusSync(
+                $maintenanceRecord
+            );
+
+        } catch (InvalidArgumentException $exception) {
+            return back()->with('error', $exception->getMessage());
+
+        } catch (RuntimeException $exception) {
+            return back()->with(
+                'error',
+                'Equipment status synchronization failed again. '
+                . $exception->getMessage()
+            );
+        }
+
+        return redirect()
+            ->route('maintenance-records.show', $maintenanceRecord)
+            ->with(
+                'success',
+                'Equipment status successfully synchronized with Module 1.'
+            );
     }
 }

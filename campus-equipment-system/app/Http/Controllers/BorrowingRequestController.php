@@ -58,21 +58,63 @@ class BorrowingRequestController extends Controller
         }
     }
 
+    
     /**
      * Display the authenticated user's borrowing requests.
      */
     public function index(Request $request): View
     {
-        $borrowings = BorrowingRequest::query()
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', 'in:submitted,borrowing_date'],
+            'direction' => ['nullable', 'in:asc,desc'],
+            'per_page' => ['nullable', 'integer', 'in:5,10,15'],
+        ]);
+
+        $search = $validated['search'] ?? '';
+        $sort = $validated['sort'] ?? 'submitted';
+        $direction = $validated['direction'] ?? 'desc';
+        $perPage = (int) ($validated['per_page'] ?? 5);
+
+        $query = BorrowingRequest::query()
             ->with([
                 'borrowingItems.equipment',
             ])
-            ->where('user_id', $request->user()->id)
-            ->latest('request_date')
-            ->paginate(10);
+            // Only retrieve requests belonging to the logged-in user.
+            ->where('user_id', $request->user()->id);
+
+        // Search by borrowing request ID, equipment name or asset tag.
+        if ($search !== '') {
+            $query->where(function ($subQuery) use ($search) {
+                $subQuery->where('public_id', 'like', "%{$search}%")
+                    ->orWhereHas('borrowingItems.equipment', function ($equipmentQuery) use ($search) {
+                        $equipmentQuery
+                            ->where('equipment_name', 'like', "%{$search}%")
+                            ->orWhere('asset_tag', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        // Sort by the selected date.
+        if ($sort === 'borrowing_date') {
+            $query->orderBy('requested_borrow_date', $direction);
+        } else {
+            $query->orderBy('request_date', $direction);
+        }
+
+        // Use the request ID as a secondary ordering field.
+        $query->orderBy('id', 'desc');
+
+        $borrowings = $query
+            ->paginate($perPage)
+            ->withQueryString();
 
         return view('borrowings.index', [
             'borrowings' => $borrowings,
+            'search' => $search,
+            'sort' => $sort,
+            'direction' => $direction,
+            'perPage' => $perPage,
         ]);
     }
 }

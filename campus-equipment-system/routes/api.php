@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\OpenFaultTicketController;
 use App\Http\Controllers\Api\BorrowingRecordController;
 use App\Http\Controllers\Api\EquipmentStatusController;
 use App\Http\Controllers\Api\DamageReportController;
+use App\Http\Controllers\Api\EquipmentListController;
 use Illuminate\Support\Facades\Route;
 
 // throttle:60,1 = at most 60 calls per minute; module.key = the caller must send the shared X-API-KEY
@@ -27,6 +28,12 @@ Route::middleware(['throttle:60,1', 'module.key'])->group(function () {
         '/m1/equipment/{equipmentId}/status',
         [EquipmentStatusController::class, 'update']
     )->name('api.m1.equipment.update-status');
+
+    // Module 1 API: Retrieve equipment records for Module 2
+    Route::get(
+        '/m1/equipment',
+        [EquipmentListController::class, 'index']
+    )->name('api.m1.equipment.index');
 
     // Module 3 API: receive damage reports from Module 2
     Route::post(

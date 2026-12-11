@@ -974,6 +974,11 @@
     color: #b91c1c;
 }
 
+.admin-status-lost {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
 /* Validation Error */
 
 .admin-borrowing-error {

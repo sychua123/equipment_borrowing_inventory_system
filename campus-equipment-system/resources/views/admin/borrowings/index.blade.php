@@ -87,16 +87,21 @@
             class="admin-borrowing-filters"
         >
 
-            <div class="admin-search-wrapper">
-                <span class="admin-search-icon">⌕</span>
-
+            <div class="admin-search-wrapper" style="position: relative;">
                 <input
                     type="text"
                     name="search"
                     value="{{ $search }}"
                     placeholder="Search request ID, borrower or equipment..."
                     class="admin-search-input"
+                    style="padding-left: 14px; padding-right: 46px;"
                 >
+
+                <span
+                    class="admin-search-icon"
+                    aria-hidden="true"
+                    style="position: absolute; right: 15px; left: auto; top: 50%; transform: translateY(-50%); pointer-events: none;"
+                >⌕</span>
             </div>
 
             <select
@@ -163,11 +168,53 @@
 
                     <thead>
                         <tr>
-                            <th>Request ID</th>
-                            <th>Borrower</th>
-                            <th>Borrowing Date</th>
-                            <th>Equipment</th>
-                            <th>Submitted</th>
+                            @php
+                                $sortLink = function (string $column) use ($sortBy, $sortDirection) {
+                                    $nextDirection = ($sortBy === $column && $sortDirection === 'asc')
+                                        ? 'desc'
+                                        : 'asc';
+
+                                    return request()->fullUrlWithQuery([
+                                        'sort' => $column,
+                                        'direction' => $nextDirection,
+                                        'page' => 1,
+                                    ]);
+                                };
+
+                                $sortIndicator = function (string $column) use ($sortBy, $sortDirection) {
+                                    if ($sortBy !== $column) {
+                                        return '↕';
+                                    }
+
+                                    return $sortDirection === 'asc' ? '↑' : '↓';
+                                };
+                            @endphp
+
+                            <th>
+                                <a href="{{ $sortLink('request_id') }}" class="admin-sort-link" style="white-space: nowrap;">
+                                    Request ID <span aria-hidden="true">{{ $sortIndicator('request_id') }}</span>
+                                </a>
+                            </th>
+                            <th>
+                                <a href="{{ $sortLink('borrower') }}" class="admin-sort-link" style="white-space: nowrap;">
+                                    Borrower <span aria-hidden="true">{{ $sortIndicator('borrower') }}</span>
+                                </a>
+                            </th>
+                            <th>
+                                <a href="{{ $sortLink('borrowing_date') }}" class="admin-sort-link" style="white-space: nowrap;">
+                                    Borrowing Date <span aria-hidden="true">{{ $sortIndicator('borrowing_date') }}</span>
+                                </a>
+                            </th>
+                            <th>
+                                <a href="{{ $sortLink('equipment') }}" class="admin-sort-link" style="white-space: nowrap;">
+                                    Equipment <span aria-hidden="true">{{ $sortIndicator('equipment') }}</span>
+                                </a>
+                            </th>
+                            <th>
+                                <a href="{{ $sortLink('submitted') }}" class="admin-sort-link" style="white-space: nowrap;">
+                                    Submitted <span aria-hidden="true">{{ $sortIndicator('submitted') }}</span>
+                                </a>
+                            </th>
                             <th>Status</th>
                             <th>Action</th>
                         </tr>
