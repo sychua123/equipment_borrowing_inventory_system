@@ -6,6 +6,7 @@ use App\Models\BorrowingItem;
 use App\Models\BorrowingRequest;
 use App\Models\User;
 use App\Services\Inventory\EquipmentStatusService;
+use App\Services\NotificationService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 class EquipmentIssuanceService
 {
     public function __construct(
-        private EquipmentStatusService $equipmentStatusService
+        private EquipmentStatusService $equipmentStatusService,
+        private NotificationService $notificationService
     ) {
     }
 
@@ -77,10 +79,19 @@ class EquipmentIssuanceService
             }
 
             // Record the issuance in Module 2.
+            $oldStatus = $item->status;
+
             $item->status = 'issued';
             $item->issued_by = $admin->id;
             $item->borrow_date = now();
             $item->saveOrFail();
+
+            // Notify the borrower.
+            $this->notificationService->borrowingItemStatusChanged(
+                $item,
+                $oldStatus,
+                $item->status
+            );
 
             // Check whether any approved items are still waiting
             // to be issued for this borrowing request.

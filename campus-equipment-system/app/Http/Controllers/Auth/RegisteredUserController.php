@@ -28,27 +28,10 @@ class RegisteredUserController extends Controller
      *
      * @throws ValidationException
      */
+    
     public function store(Request $request): RedirectResponse
     {
-        // Max lengths match the database columns (name 100, email 254, ...).
-        $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:254', 'unique:' . User::class],
-            'student_staff_id' => ['nullable', 'string', 'max:30', 'unique:users,student_staff_id'],
-            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
-
-        // role and account_status are NOT taken from the request:
-        // the database defaults (student / active) apply.
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'student_staff_id' => $request->student_staff_id,
-            'phone' => $request->phone,
-            'password' => Hash::make($request->password),
-        ]);
-
+        // Normalize input before validation.
         $request->merge([
             'phone' => User::formatMalaysianPhone($request->input('phone')),
             'student_staff_id' => $request->filled('student_staff_id')
@@ -56,14 +39,35 @@ class RegisteredUserController extends Controller
                 : null,
         ]);
 
-        $request->validate([
+        // Validate only once, before creating the user.
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:254', 'unique:' . User::class],
-            'student_staff_id' => ['nullable', 'string', 'max:30', 'regex:/^[A-Z0-9\-]+$/', 'unique:users,student_staff_id'],
-            'phone' => ['nullable', 'string', 'max:13', 'regex:' . User::PHONE_REGEX],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:254', 'unique:users,email'],
+            'student_staff_id' => [
+                'nullable',
+                'string',
+                'max:30',
+                'regex:/^[A-Z0-9\-]+$/',
+                'unique:users,student_staff_id',
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:13',
+                'regex:' . User::PHONE_REGEX,
+            ],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ], [
             'phone.regex' => 'Phone number must start with 01 and follow the format 011-2345 2698 or 016-247 1782.',
+        ]);
+
+        // Create the user after successful validation.
+        $user = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'student_staff_id' => $validated['student_staff_id'] ?? null,
+            'phone' => $validated['phone'] ?? null,
+            'password' => Hash::make($validated['password']),
         ]);
 
         event(new Registered($user));

@@ -50,7 +50,7 @@
 
             <ul class="borrowing-error-list">
                 @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
+                    <li style="white-space: pre-line;">{{ $error }}</li>
                 @endforeach
             </ul>
         </div>
@@ -199,10 +199,6 @@
                 </div>
 
             @endif
-
-            @error('equipment_ids')
-                <p class="borrowing-error-text">{{ $message }}</p>
-            @enderror
 
             @error('equipment_ids.*')
                 <p class="borrowing-error-text">{{ $message }}</p>

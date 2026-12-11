@@ -149,65 +149,56 @@ class BorrowingRequestService
             ]);
         }
 
+        // Module 1 returns only equipment currently marked as available.
         $availableIds = array_map(
             fn (array $item) => (int) ($item['equipmentID'] ?? 0),
             $availability->data
         );
-
-        $unavailableIds = array_diff(
-            $equipmentIds,
-            $availableIds
-        );
-
-        if (! empty($unavailableIds)) {
-            throw ValidationException::withMessages([
-                'equipment_ids' => 'Some selected equipment is no longer available. Please refresh the equipment list.',
-            ]);
-        }
 
         // 6. Create the request and its items transactionally.
         return DB::transaction(function () use (
             $user,
             $data,
             $equipmentIds,
+            $availableIds,
             $requestedBorrowDate,
             $expectedReturnDate
         ) {
 
             // Lock equipment rows in a consistent order.
-            $existingEquipmentIds = Equipment::query()
+            $equipmentRecords = Equipment::query()
                 ->whereIn('id', $equipmentIds)
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->all();
+                ->get()
+                ->keyBy('id');
 
             // Ensure every API equipment ID exists locally for the foreign key.
             if (
-                count($existingEquipmentIds) !== count($equipmentIds) ||
-                ! empty(array_diff($equipmentIds, $existingEquipmentIds))
+                $equipmentRecords->count() !== count($equipmentIds)
             ) {
                 throw ValidationException::withMessages([
                     'equipment_ids' => 'Some equipment records could not be found. Please refresh and try again.',
                 ]);
             }
 
-            // Check for existing active borrowing conflicts.
-            $hasConflict = BorrowingItem::query()
+            // Retrieve all relevant active borrowing conflicts.
+            $conflictingItems = BorrowingItem::query()
+                ->with('borrowingRequest')
                 ->whereIn('equipment_id', $equipmentIds)
                 ->where(function ($query) use (
                     $requestedBorrowDate,
                     $expectedReturnDate
                 ) {
-                    // Equipment issued but not yet returned.
+
+                    // Equipment already issued and not yet returned.
                     $query->where(function ($issuedQuery) {
                         $issuedQuery
                             ->whereIn('status', ['issued', 'overdue'])
                             ->whereNull('actual_return_date');
                     })
 
-                    // Pending or approved requests with overlapping dates.
+                    // Pending or approved reservations with overlapping dates.
                     ->orWhere(function ($reservedQuery) use (
                         $requestedBorrowDate,
                         $expectedReturnDate
@@ -220,12 +211,15 @@ class BorrowingRequestService
                                     $expectedReturnDate
                                 ) {
                                     $requestQuery
-                                    ->whereIn('status', ['pending', 'approved'])
-                                    ->whereDate(
-                                        'requested_borrow_date',
-                                        '<=',
-                                        $expectedReturnDate->toDateString()
-                                    );
+                                        ->whereIn(
+                                            'status',
+                                            ['pending', 'approved', 'partially_approved']
+                                        )
+                                        ->whereDate(
+                                            'requested_borrow_date',
+                                            '<=',
+                                            $expectedReturnDate->toDateString()
+                                        );
                                 }
                             )
                             ->whereDate(
@@ -235,15 +229,119 @@ class BorrowingRequestService
                             );
                     });
                 })
-                ->exists();
+                ->get()
+                ->groupBy('equipment_id');
 
-            if ($hasConflict) {
+            // Identify each selected equipment item that cannot be borrowed.
+            $unavailableReasons = [];
+
+            foreach ($equipmentIds as $equipmentId) {
+
+                $equipment = $equipmentRecords->get($equipmentId);
+
+                $itemConflicts = $conflictingItems->get(
+                    $equipmentId,
+                    collect()
+                );
+
+                $equipmentName = $equipment->equipment_name;
+                $assetTag = $equipment->asset_tag;
+
+                $equipmentLabel = "{$equipmentName} ({$assetTag})";
+
+                // Check the actual inventory status first.
+                if ($equipment->status !== 'available') {
+
+                    $reason = match ($equipment->status) {
+                        'borrowed' => 'Currently borrowed and not yet returned.',
+                        'under_maintenance' => 'Currently under maintenance.',
+                        'lost' => 'Reported lost and cannot be borrowed.',
+                        'retired', 'disposed' => 'This equipment is no longer available for borrowing.',
+                        default => 'This equipment is currently unavailable.',
+                    };
+
+                    // Use the active issuance record if available.
+                    if ($equipment->status === 'borrowed') {
+                        $issuedConflict = $itemConflicts->first(
+                            fn ($item) => in_array(
+                                $item->status,
+                                ['issued', 'overdue'],
+                                true
+                            ) && $item->actual_return_date === null
+                        );
+
+                        if ($issuedConflict) {
+                            $reason = 'Currently issued and not yet returned.';
+                        }
+                    }
+
+                    $unavailableReasons[] = "{$equipmentLabel}: {$reason}";
+
+                    continue;
+                }
+
+                // Check whether Module 1 confirms this equipment is available.
+                if (! in_array($equipmentId, $availableIds, true)) {
+                    $unavailableReasons[] =
+                        "{$equipmentLabel}: Inventory could not confirm its availability. Please refresh and try again.";
+
+                    continue;
+                }
+
+                // Check for an existing issued or overdue borrowing item.
+                $issuedConflict = $itemConflicts->first(
+                    fn ($item) => in_array(
+                        $item->status,
+                        ['issued', 'overdue'],
+                        true
+                    ) && $item->actual_return_date === null
+                );
+
+                if ($issuedConflict) {
+                    $unavailableReasons[] =
+                        "{$equipmentLabel}: Currently issued and not yet returned.";
+
+                    continue;
+                }
+
+                // Check for an overlapping pending or approved reservation.
+                $reservationConflict = $itemConflicts->first(
+                    fn ($item) => in_array(
+                        $item->status,
+                        ['pending', 'approved'],
+                        true
+                    )
+                );
+
+                if ($reservationConflict) {
+
+                    $existingRequest = $reservationConflict->borrowingRequest;
+
+                    $reservationStart = Carbon::parse(
+                        $existingRequest->requested_borrow_date
+                    )->format('d M Y');
+
+                    $reservationEnd = Carbon::parse(
+                        $reservationConflict->expected_return_date
+                    )->format('d M Y');
+
+                    $unavailableReasons[] =
+                        "{$equipmentLabel}: Reserved for another borrowing request from {$reservationStart} to {$reservationEnd}.";
+                }
+            }
+
+            // Return all identified equipment conflicts together.
+            if (! empty($unavailableReasons)) {
+
+                $message = "The following equipment cannot be requested:\n- "
+                    . implode("\n- ", $unavailableReasons);
+
                 throw ValidationException::withMessages([
-                    'equipment_ids' => 'Some selected equipment already has an active or overlapping borrowing request.',
+                    'equipment_ids' => $message,
                 ]);
             }
 
-            // Create the parent borrowing request.
+            // 7. Create the parent borrowing request.
             $request = BorrowingRequest::create([
                 'user_id' => $user->id,
                 'request_date' => now(),

@@ -33,6 +33,108 @@
         </div>
     @endif
 
+
+    {{-- Search, Sorting and Pagination Settings --}}
+    <form method="GET" action="{{ route('borrowings.index') }}"
+        class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-5 shadow-sm">
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+            {{-- Search --}}
+            <div class="lg:col-span-2">
+                <label for="search" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Search Borrowing Requests
+                </label>
+
+                <input
+                    type="text"
+                    name="search"
+                    id="search"
+                    value="{{ $search }}"
+                    placeholder="Enter Request ID, equipment name or asset tag..."
+                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                >
+            </div>
+
+            {{-- Sort By --}}
+            <div>
+                <label for="sort" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Sort By
+                </label>
+
+                <select
+                    name="sort"
+                    id="sort"
+                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                >
+                    <option value="submitted" {{ $sort === 'submitted' ? 'selected' : '' }}>
+                        Submitted Date
+                    </option>
+
+                    <option value="borrowing_date" {{ $sort === 'borrowing_date' ? 'selected' : '' }}>
+                        Requested Borrow Date
+                    </option>
+                </select>
+            </div>
+
+            {{-- Sort Direction --}}
+            <div>
+                <label for="direction" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Sort Direction
+                </label>
+
+                <select
+                    name="direction"
+                    id="direction"
+                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                >
+                    <option value="desc" {{ $direction === 'desc' ? 'selected' : '' }}>
+                        Newest First
+                    </option>
+
+                    <option value="asc" {{ $direction === 'asc' ? 'selected' : '' }}>
+                        Oldest First
+                    </option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mt-4">
+
+            {{-- Items Per Page --}}
+            <div class="w-full sm:w-40">
+                <label for="per_page" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Requests Per Page
+                </label>
+
+                <select
+                    name="per_page"
+                    id="per_page"
+                    class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-blue-500 focus:ring-blue-500"
+                >
+                    <option value="5" {{ $perPage == 5 ? 'selected' : '' }}>5</option>
+                    <option value="10" {{ $perPage == 10 ? 'selected' : '' }}>10</option>
+                    <option value="15" {{ $perPage == 15 ? 'selected' : '' }}>15</option>
+                </select>
+            </div>
+
+            {{-- Buttons --}}
+            <div class="flex gap-2">
+                <a href="{{ route('borrowings.index') }}"
+                class="inline-flex items-center justify-center px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 text-sm font-medium">
+                    Clear
+                </a>
+
+                <button type="submit"
+                        class="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition">
+                    Search
+                </button>
+            </div>
+
+        </div>
+    </form>
+
     {{-- Borrowing Requests --}}
     @if ($borrowings->isNotEmpty())
 
@@ -246,10 +348,44 @@
 
         </div>
 
-        {{-- Pagination --}}
-        <div>
-            {{ $borrowings->links() }}
+        
+    {{-- Improved Pagination --}}
+    <div class="mt-6 space-y-3">
+
+        {{-- Result Information --}}
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+
+            <p class="text-sm text-gray-600 dark:text-gray-400">
+                Showing
+                <span class="font-semibold text-gray-800 dark:text-gray-200">
+                    {{ $borrowings->firstItem() ?? 0 }}
+                </span>
+                to
+                <span class="font-semibold text-gray-800 dark:text-gray-200">
+                    {{ $borrowings->lastItem() ?? 0 }}
+                </span>
+                of
+                <span class="font-semibold text-gray-800 dark:text-gray-200">
+                    {{ $borrowings->total() }}
+                </span>
+                borrowing requests
+            </p>
+
+            <p class="text-sm text-gray-500 dark:text-gray-400">
+                Page {{ $borrowings->currentPage() }}
+                of {{ max($borrowings->lastPage(), 1) }}
+            </p>
+
         </div>
+
+        {{-- Page Navigation --}}
+        @if ($borrowings->hasPages())
+            <div class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-3">
+                {{ $borrowings->links() }}
+            </div>
+        @endif
+
+    </div>
 
     @else
 

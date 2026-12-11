@@ -14,6 +14,7 @@ use App\Http\Controllers\TicketReplyController;
 use App\Http\Controllers\TicketStatusController;
 use App\Http\Controllers\BorrowingRequestController;
 use App\Http\Controllers\AdminBorrowingRequestController;
+use App\Http\Controllers\FineController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LocationController;
@@ -28,6 +29,7 @@ Route::get('/', fn() => redirect()->route(Auth::user()?->isAdmin() ? 'dashboard'
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -71,6 +73,10 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/borrowings', [BorrowingRequestController::class, 'store'])
             ->name('borrowings.store');
+
+        // Module 2: Borrower Fine Management
+        Route::get('/my-fines', [FineController::class, 'index'])
+            ->name('fines.index');
     });
 
     // Dashboard and reports: Admin only
@@ -91,6 +97,9 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/admin/borrowings/{borrowing}/items/{item}/return', [AdminBorrowingRequestController::class, 'returnItem'])
             ->name('admin.borrowings.return');
+        
+        Route::post('/admin/borrowings/{borrowing}/items/{item}/lost',[AdminBorrowingRequestController::class, 'markAsLost'])
+            ->name('admin.borrowings.items.lost');
 
         // Module 1: Equipment Management
         Route::resource('equipment', EquipmentController::class)->except(['destroy']);

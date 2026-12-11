@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ProfileUpdateRequest extends FormRequest
@@ -18,6 +19,14 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
+            'email' => [
+                'required',
+                'string',
+                'lowercase',
+                'email',
+                'max:254',
+                Rule::unique('users', 'email')->ignore($this->user()->id),
+            ],
             'phone' => ['nullable', 'string', 'max:13', 'regex:' . User::PHONE_REGEX],
         ];
     }
