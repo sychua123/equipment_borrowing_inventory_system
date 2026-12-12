@@ -1,6 +1,9 @@
 @php
     $input = 'mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm';
     $isEdit = $equipment->exists;
+
+    // Extract active list query parameters (pagination, filters, sort) to restore list position on cancel
+    $listState = request()->only(['search', 'status', 'category_id', 'sort', 'direction', 'page']);
 @endphp
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -125,8 +128,12 @@
     @endif
 </div>
 
+{{-- Form action buttons matching the unified equipment button styles --}}
 <div class="flex items-center gap-3 mt-6">
-    <x-primary-button>{{ __('Save') }}</x-primary-button>
-    <a href="{{ route('equipment.index') }}"
-        class="text-sm text-gray-600 dark:text-gray-400 underline">{{ __('Cancel') }}</a>
+    <button type="submit" class="eq-btn eq-btn-primary">
+        {{ $isEdit ? __('Update Equipment') : __('Save Equipment') }}
+    </button>
+    <a href="{{ route('equipment.index', $listState) }}" class="eq-btn eq-btn-secondary">
+        {{ __('Cancel') }}
+    </a>
 </div>

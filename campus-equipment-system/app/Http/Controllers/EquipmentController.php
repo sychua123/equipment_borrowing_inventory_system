@@ -19,32 +19,57 @@ class EquipmentController extends Controller
     public const STATUSES = ['available', 'borrowed', 'under_maintenance', 'lost', 'retired'];
     public const CONDITIONS = ['good', 'minor_damage', 'major_damage'];
 
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-        $query = Equipment::with(['category', 'location'])->orderBy('equipment_name');
+        $statuses = ['available', 'borrowed', 'under_maintenance', 'lost', 'retired'];
+        $categories = Category::orderBy('category_name')->get();
 
-        $search = trim((string) $request->query('search'));
-        if ($search !== '') {
+        // Whitelist of sortable columns to prevent SQL injection via column names
+        $allowedSorts = [
+            'asset_tag' => 'equipment.asset_tag',
+            'equipment_name' => 'equipment.equipment_name',
+            'category' => 'categories.category_name',
+            'location' => 'locations.location_name',
+            'status' => 'equipment.status',
+        ];
+
+        $sort = array_key_exists($request->input('sort'), $allowedSorts)
+            ? $request->input('sort')
+            : 'asset_tag';
+
+        $direction = strtolower((string) $request->input('direction')) === 'desc' ? 'desc' : 'asc';
+
+        $query = Equipment::query()
+            ->with(['category', 'location'])
+            ->leftJoin('categories', 'equipment.category_id', '=', 'categories.id')
+            ->leftJoin('locations', 'equipment.location_id', '=', 'locations.id')
+            ->select('equipment.*');
+
+        // Keyword search and filter conditions
+        if ($request->filled('search')) {
+            $search = $request->input('search');
             $query->where(function ($q) use ($search) {
-                $q->where('equipment_name', 'like', "%{$search}%")
-                    ->orWhere('asset_tag', 'like', "%{$search}%")
-                    ->orWhere('serial_number', 'like', "%{$search}%");
+                $q->where('equipment.equipment_name', 'like', "%{$search}%")
+                    ->orWhere('equipment.asset_tag', 'like', "%{$search}%")
+                    ->orWhere('equipment.serial_number', 'like', "%{$search}%");
             });
         }
 
-        if (in_array($request->query('status'), self::STATUSES, true)) {
-            $query->where('status', $request->query('status'));
+        if ($request->filled('status') && in_array($request->input('status'), $statuses, true)) {
+            $query->where('equipment.status', $request->input('status'));
         }
 
         if ($request->filled('category_id')) {
-            $query->where('category_id', (int) $request->query('category_id'));
+            $query->where('equipment.category_id', $request->input('category_id'));
         }
 
-        return view('equipment.index', [
-            'equipment' => $query->paginate(10)->withQueryString(),
-            'categories' => Category::orderBy('category_name')->get(),
-            'statuses' => self::STATUSES,
-        ]);
+        // Apply sorting and preserve all active query parameters across pagination links
+        $equipment = $query
+            ->orderBy($allowedSorts[$sort], $direction)
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('equipment.index', compact('equipment', 'statuses', 'categories', 'sort', 'direction'));
     }
 
     public function create(): View

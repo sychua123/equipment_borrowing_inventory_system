@@ -12,6 +12,21 @@
             'retired' => 'bg-gray-200 text-gray-700',
         ];
         $field = 'w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 rounded-md shadow-sm text-sm';
+
+        $currentSort = request('sort', 'asset_tag');
+        $currentDirection = request('direction', 'asc') === 'desc' ? 'desc' : 'asc';
+
+        // Build sort toggle URL for table headers while keeping active filters
+        $sortUrl = function (string $column) use ($currentSort, $currentDirection) {
+            $nextDirection = ($currentSort === $column && $currentDirection === 'asc') ? 'desc' : 'asc';
+            return route('equipment.index', array_merge(
+                request()->only(['search', 'status', 'category_id']),
+                ['sort' => $column, 'direction' => $nextDirection]
+            ));
+        };
+
+        // Current list query parameters passed to View/Edit pages to restore position on return
+        $listState = request()->only(['search', 'status', 'category_id', 'sort', 'direction', 'page']);
     @endphp
 
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -30,6 +45,12 @@
 
     <form method="GET" action="{{ route('equipment.index') }}"
         class="mb-6 grid grid-cols-1 md:grid-cols-4 gap-3 items-center">
+        {{-- Preserve active sort state when submitting filter form --}}
+        @if (request()->filled('sort'))
+            <input type="hidden" name="sort" value="{{ $currentSort }}">
+            <input type="hidden" name="direction" value="{{ $currentDirection }}">
+        @endif
+
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Search name, tag or serial"
             class="{{ $field }}">
 
@@ -62,11 +83,37 @@
             <thead class="text-xs uppercase text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
                 <tr>
                     <th class="py-2 pe-3">Image</th>
-                    <th class="py-2 pe-3">Asset Tag</th>
-                    <th class="py-2 pe-3">Name</th>
-                    <th class="py-2 pe-3">Category</th>
-                    <th class="py-2 pe-3">Location</th>
-                    <th class="py-2 pe-3">Status</th>
+                    <th class="py-2 pe-3">
+                        <a href="{{ $sortUrl('asset_tag') }}" class="inline-flex items-center gap-1 hover:text-indigo-400">
+                            <span>Asset Tag</span>
+                            <span>{{ $currentSort === 'asset_tag' ? ($currentDirection === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                        </a>
+                    </th>
+                    <th class="py-2 pe-3">
+                        <a href="{{ $sortUrl('equipment_name') }}"
+                            class="inline-flex items-center gap-1 hover:text-indigo-400">
+                            <span>Name</span>
+                            <span>{{ $currentSort === 'equipment_name' ? ($currentDirection === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                        </a>
+                    </th>
+                    <th class="py-2 pe-3">
+                        <a href="{{ $sortUrl('category') }}" class="inline-flex items-center gap-1 hover:text-indigo-400">
+                            <span>Category</span>
+                            <span>{{ $currentSort === 'category' ? ($currentDirection === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                        </a>
+                    </th>
+                    <th class="py-2 pe-3">
+                        <a href="{{ $sortUrl('location') }}" class="inline-flex items-center gap-1 hover:text-indigo-400">
+                            <span>Location</span>
+                            <span>{{ $currentSort === 'location' ? ($currentDirection === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                        </a>
+                    </th>
+                    <th class="py-2 pe-3">
+                        <a href="{{ $sortUrl('status') }}" class="inline-flex items-center gap-1 hover:text-indigo-400">
+                            <span>Status</span>
+                            <span>{{ $currentSort === 'status' ? ($currentDirection === 'asc' ? '▲' : '▼') : '⇅' }}</span>
+                        </a>
+                    </th>
                     <th class="py-2">Actions</th>
                 </tr>
             </thead>
@@ -93,9 +140,10 @@
                         </td>
                         <td class="py-2">
                             <div class="flex gap-2">
-                                <a href="{{ route('equipment.show', $item) }}"
+                                <a href="{{ route('equipment.show', array_merge(['equipment' => $item], $listState)) }}"
                                     class="eq-btn eq-btn-secondary eq-btn-sm">View</a>
-                                <a href="{{ route('equipment.edit', $item) }}" class="eq-btn eq-btn-primary eq-btn-sm">Edit</a>
+                                <a href="{{ route('equipment.edit', array_merge(['equipment' => $item], $listState)) }}"
+                                    class="eq-btn eq-btn-primary eq-btn-sm">Edit</a>
                             </div>
                         </td>
                     </tr>

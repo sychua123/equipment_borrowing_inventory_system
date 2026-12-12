@@ -1,25 +1,29 @@
 /* Buttons */
 .eq-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: .5rem 1rem;
-    border-radius: .375rem;
-    border: 1px solid transparent;
-    font-size: .75rem;
-    font-weight: 600;
-    letter-spacing: .08em;
-    line-height: 1.2;
-    text-transform: uppercase;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: .5rem 1rem !important;
+    border-radius: .375rem !important;
+    border: 1px solid transparent !important;
+    font-size: .75rem !important;
+    font-weight: 600 !important;
+    letter-spacing: .08em !important;
+    line-height: 1.2 !important;
+    text-transform: uppercase !important;
     text-decoration: none !important;
-    white-space: nowrap;
-    cursor: pointer;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    margin: 0 !important;
 }
-.eq-btn-primary { background: #4f46e5 !important; color: #ffffff !important; }
-.eq-btn-primary:hover { background: #4338ca !important; }
+.eq-btn-primary { background: #4f46e5 !important; color: #ffffff !important; border-color: #4f46e5 !important; }
+.eq-btn-primary:hover { background: #4338ca !important; border-color: #4338ca !important; }
 .eq-btn-secondary { background: #374151 !important; color: #f9fafb !important; border-color: #4b5563 !important; }
 .eq-btn-secondary:hover { background: #4b5563 !important; }
-.eq-btn-sm { padding: .3rem .7rem; font-size: .7rem; }
+.eq-btn-danger { background: #dc2626 !important; color: #ffffff !important; border-color: #dc2626 !important; }
+.eq-btn-danger:hover { background: #b91c1c !important; border-color: #b91c1c !important; }
+.eq-btn-sm { padding: .35rem .75rem !important; font-size: .7rem !important; }
 
 /* List page: table + thumbnail */
 .eq-table th,
