@@ -157,15 +157,20 @@ class EquipmentController extends Controller
      */
     public function image(Equipment $equipment)
     {
-        abort_unless(
-            $equipment->image_path && Storage::disk('local')->exists($equipment->image_path),
-            404
-        );
+        abort_unless($equipment->image_path, 404);
 
-        return Storage::disk('local')->response($equipment->image_path, null, [
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'",
-        ]);
+        // 1. Serve newly uploaded images from private local storage (storage/app/private/...)
+        if (Storage::disk('local')->exists($equipment->image_path)) {
+            return response()->file(Storage::disk('local')->path($equipment->image_path));
+        }
+
+        // 2. Fallback to shared default images stored in public/ for seeded records
+        $publicFile = public_path($equipment->image_path);
+        if (is_file($publicFile)) {
+            return response()->file($publicFile);
+        }
+
+        abort(404);
     }
 
 
