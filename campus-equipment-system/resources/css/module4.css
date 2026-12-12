@@ -92,3 +92,17 @@
 .m4 .m4-picked-item img { width: 120px; height: 90px; object-fit: cover; border: 1px solid var(--m4-line); border-radius: 6px; display: block; }
 .m4 .m4-picked-item small { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m4-muted); }
 .m4 .m4-picked-item button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .65); color: #fff; font-size: 16px; line-height: 24px; }
+
+/* Confirm dialog for risky actions such as Withdraw (script in _toast.blade.php) */
+.m4 .m4-confirm { width: min(420px, calc(100vw - 32px)); padding: 28px 24px 22px; border: 0; border-top: 5px solid var(--m4-error); border-radius: 12px; background: var(--m4-input-bg); color: var(--m4-text); text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+.m4 .m4-confirm[open] { animation: m4-confirm-in .18s ease-out; }
+.m4 .m4-confirm::backdrop { background: rgba(17, 24, 39, .55); backdrop-filter: blur(2px); }
+.m4 .m4-confirm-icon { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; background: color-mix(in srgb, var(--m4-error) 14%, transparent); color: var(--m4-error); font-size: 28px; font-weight: 700; line-height: 52px; }
+.m4 .m4-confirm h2 { margin: 0 0 8px; font-size: 19px; }
+.m4 .m4-confirm-text { margin: 0 0 22px; color: var(--m4-muted); font-size: 14px; line-height: 1.5; }
+.m4 .m4-confirm-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.m4 .m4-confirm-buttons button { flex: 1 1 140px; padding: 10px 16px; font-weight: 600; }
+.m4 .m4-confirm-ok { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.m4 .m4-confirm-ok:hover { filter: brightness(1.1); }
+.m4 .m4-confirm-ok:disabled { opacity: .6; cursor: wait; }
+@keyframes m4-confirm-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }

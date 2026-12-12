@@ -54,9 +54,14 @@
       <a class="button" href="{{ route('tickets.edit', $ticket) }}">Edit ticket</a>
     @endcan
     @foreach ($actions as $action)
-      {{-- Withdrawing closes the ticket for good, so ask first --}}
+      {{-- Withdrawing closes the ticket for good, so ask first (dialog script in _toast.blade.php) --}}
       <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="inline"
-        @if ($action === 'withdraw') onsubmit="return confirm('Withdraw this ticket? It will be closed and cannot be reopened.')" @endif>
+        @if ($action === 'withdraw')
+          data-confirm-title="Withdraw ticket #{{ $ticket->id }}?"
+          data-confirm-text="The ticket will be closed straight away and cannot be reopened. If the problem comes back, you will need to submit a new ticket."
+          data-confirm-ok="Yes, withdraw it"
+          data-confirm-cancel="Keep my ticket"
+        @endif>
         @csrf
         <input type="hidden" name="action" value="{{ $action }}">
         <button type="submit">{{ $actionLabels[$action] }}</button>

@@ -40,6 +40,44 @@
     // 1) Messages from the server
     @json($toasts).forEach((t) => window.m4Toast(t.text, t.type));
 
+    // 1b) Confirm dialog for risky buttons: a form with data-confirm-title asks first.
+    //     It replaces the plain browser confirm() box with one in the Module 4 style.
+    const dialog = document.createElement('dialog');
+    dialog.className = 'm4-confirm';
+    dialog.setAttribute('aria-labelledby', 'm4-confirm-title');
+    dialog.innerHTML =
+      '<div class="m4-confirm-icon" aria-hidden="true">!</div>' +
+      '<h2 id="m4-confirm-title"></h2>' +
+      '<p class="m4-confirm-text"></p>' +
+      '<div class="m4-confirm-buttons">' +
+      '  <button type="button" class="m4-confirm-cancel"></button>' +
+      '  <button type="button" class="m4-confirm-ok"></button>' +
+      '</div>';
+    box.after(dialog);
+    let pendingForm = null;
+
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (!form.dataset.confirmTitle || form.dataset.confirmed === '1') return;
+      event.preventDefault();
+      pendingForm = form;
+      dialog.querySelector('h2').textContent = form.dataset.confirmTitle;
+      dialog.querySelector('.m4-confirm-text').textContent = form.dataset.confirmText || '';
+      dialog.querySelector('.m4-confirm-ok').textContent = form.dataset.confirmOk || 'Yes';
+      dialog.querySelector('.m4-confirm-cancel').textContent = form.dataset.confirmCancel || 'Cancel';
+      dialog.showModal();
+      dialog.querySelector('.m4-confirm-cancel').focus(); // the safe choice has focus
+    });
+
+    dialog.querySelector('.m4-confirm-cancel').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); }); // click outside
+    dialog.querySelector('.m4-confirm-ok').addEventListener('click', () => {
+      const ok = dialog.querySelector('.m4-confirm-ok');
+      ok.disabled = true;
+      pendingForm.dataset.confirmed = '1';
+      HTMLFormElement.prototype.submit.call(pendingForm);
+    });
+
     // 2) Photo picker: each pick ADDS photos (it does not replace the earlier ones),
     //    every photo gets a preview with an × to take it out, and the 3-photo limit
     //    counts photos already on the ticket too. The server checks everything again.

@@ -445,6 +445,8 @@ class TicketTest extends TestCase
 
         $this->actingAs($owner)->get("/tickets/{$ticket->id}")->assertOk()
             ->assertSee('Withdraw ticket')
-            ->assertSee('Withdraw this ticket? It will be closed and cannot be reopened.');
+            ->assertSee('data-confirm-title="Withdraw ticket #'.$ticket->id.'?"', false)
+            ->assertSee('data-confirm-ok="Yes, withdraw it"', false)
+            ->assertSee('m4-confirm', false);
     }
 }
