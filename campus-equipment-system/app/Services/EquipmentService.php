@@ -63,10 +63,56 @@ class EquipmentService
         return $equipment['asset_tag'].' · '.$equipment['name'].($equipment['status'] === 'Retired' ? ' (retired)' : '');
     }
 
-    // Stock per category: category, total, available, borrowed, under_maintenance, lost, retired
+    // Stock per category: category, total, available, borrowed, under_maintenance, lost, retired.
+    // Uses Module 1's stock summary service. When that service gives no current answer,
+    // the same figures are counted from Module 1's equipment list instead.
     public function stockSummary(): ApiResult
     {
-        return $this->client->get('module1', 'stock_summary');
+        $summary = $this->client->get('module1', 'stock_summary');
+
+        if ($summary->ok && ! $summary->stale) {
+            return $summary;
+        }
+
+        $list = $this->all();
+
+        if (! $list->ok) {
+            return $summary;
+        }
+
+        $data = $this->countStock($this->list());
+
+        return $list->stale
+            ? ApiResult::snapshot($data, $list->fetchedAt, $list->error)
+            : ApiResult::fresh($data, $list->fetchedAt);
+    }
+
+    // One row per category, in the same shape as Module 1's stock summary answer
+    private function countStock(array $equipment): array
+    {
+        $fields = [
+            'Available' => 'available',
+            'Borrowed' => 'borrowed',
+            'Under Maintenance' => 'underMaintenance',
+            'Lost' => 'lost',
+            'Retired' => 'retired',
+        ];
+        $rows = [];
+
+        foreach ($equipment as $item) {
+            $category = $item['category'];
+            $rows[$category] ??= ['category' => $category, 'total' => 0, 'available' => 0, 'borrowed' => 0, 'underMaintenance' => 0, 'lost' => 0, 'retired' => 0];
+            $rows[$category]['total']++;
+
+            // A status this report does not know is still counted in the total
+            if (isset($fields[$item['status']])) {
+                $rows[$category][$fields[$item['status']]]++;
+            }
+        }
+
+        ksort($rows);
+
+        return array_values($rows);
     }
 
     public function stockRows(ApiResult $result): array

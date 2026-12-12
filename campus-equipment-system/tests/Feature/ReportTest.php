@@ -208,6 +208,37 @@ class ReportTest extends TestCase
         $this->assertSame(2, $stockCalls);
     }
 
+    public function test_inventory_is_counted_from_the_equipment_list_when_stock_summary_is_missing(): void
+    {
+        $this->useRealApis();
+
+        // Module 1 has no stock-summary service yet, but its equipment list works
+        Http::fake(function ($request) {
+            if (str_contains($request->url(), '/api/m1/equipment')) {
+                return Http::response(['status' => 'S', 'data' => [
+                    ['equipmentID' => 1, 'assetTag' => 'DRN-1', 'name' => 'Drone A', 'category' => 'Drone', 'location' => 'Lab', 'status' => 'available'],
+                    ['equipmentID' => 2, 'assetTag' => 'DRN-2', 'name' => 'Drone B', 'category' => 'Drone', 'location' => 'Lab', 'status' => 'borrowed'],
+                    ['equipmentID' => 3, 'assetTag' => 'DRN-3', 'name' => 'Drone C', 'category' => 'Drone', 'location' => 'Lab', 'status' => 'under_maintenance'],
+                    ['equipmentID' => 4, 'assetTag' => 'MIC-1', 'name' => 'Mic', 'category' => 'Audio', 'location' => 'Room', 'status' => 'retired'],
+                ]]);
+            }
+
+            return Http::response(['message' => 'Not Found'], 404);
+        });
+
+        $rows = app(\App\Services\EquipmentService::class);
+        $this->assertSame([
+            ['category' => 'Audio', 'total' => 1, 'available' => 0, 'borrowed' => 0, 'under_maintenance' => 0, 'lost' => 0, 'retired' => 1],
+            ['category' => 'Drone', 'total' => 3, 'available' => 1, 'borrowed' => 1, 'under_maintenance' => 1, 'lost' => 0, 'retired' => 0],
+        ], $rows->stockRows($rows->stockSummary()));
+
+        // The page shows the counted figures with no "not responding" warning
+        $this->actingAs($this->admin)->get('/reports/inventory')
+            ->assertOk()
+            ->assertSee('Drone')
+            ->assertDontSee('not responding');
+    }
+
     public function test_an_answer_with_status_f_counts_as_a_failure(): void
     {
         $this->useRealApis();
