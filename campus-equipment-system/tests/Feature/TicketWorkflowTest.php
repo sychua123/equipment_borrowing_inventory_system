@@ -211,4 +211,76 @@ class TicketWorkflowTest extends TestCase
             'message' => "Your ticket #{$this->ticket->id} was changed to Closed automatically",
         ]);
     }
+
+    // ---------- Admin bulk action ----------
+
+    private function newTicket(string $status): Ticket
+    {
+        $ticket = $this->owner->tickets()->create([
+            'subject' => 'Bulk test '.$status,
+            'description' => 'Bulk action test.',
+            'category' => 'Fault',
+            'priority' => 'low',
+            'equipment_id' => 6,
+        ]);
+        $ticket->forceFill(['status' => $status, 'resolved_at' => $status === 'resolved' ? now() : null])->save();
+
+        return $ticket;
+    }
+
+    private function bulk(User $user, string $action, array $ids)
+    {
+        return $this->actingAs($user)->from('/tickets')->post('/tickets/bulk-status', ['action' => $action, 'ticket_ids' => $ids]);
+    }
+
+    public function test_admin_can_start_many_open_tickets_and_wrong_ones_are_skipped(): void
+    {
+        $second = $this->newTicket('open');
+        $resolved = $this->newTicket('resolved');
+
+        $this->bulk($this->admin, 'start', [$this->ticket->id, $second->id, $resolved->id])
+            ->assertRedirect('/tickets')
+            ->assertSessionHas('success', "2 ticket(s) started: #{$this->ticket->id}, #{$second->id}.")
+            ->assertSessionHas('error', "1 ticket(s) skipped because only Open tickets can be started: #{$resolved->id} (Resolved).");
+
+        $this->assertSame('in_progress', $this->ticket->fresh()->status);
+        $this->assertSame('in_progress', $second->fresh()->status);
+        $this->assertSame('resolved', $resolved->fresh()->status);
+        $this->assertSame(2, $this->owner->ticketNotifications()->count());
+    }
+
+    public function test_admin_cannot_bulk_close_tickets(): void
+    {
+        // Only the submitter closes a ticket (or the 7-day auto-close), never the Admin in bulk
+        $resolved = $this->newTicket('resolved');
+
+        $this->bulk($this->admin, 'close', [$resolved->id])->assertSessionHasErrors('action', null, 'bulk');
+
+        $this->assertSame('resolved', $resolved->fresh()->status);
+    }
+
+    public function test_student_cannot_use_bulk_action(): void
+    {
+        $this->bulk($this->owner, 'start', [$this->ticket->id])->assertForbidden();
+        $this->assertSame('open', $this->ticket->fresh()->status);
+    }
+
+    public function test_bulk_action_rejects_bad_input(): void
+    {
+        $this->bulk($this->admin, 'start', [])->assertSessionHasErrors('ticket_ids', null, 'bulk');
+        $this->bulk($this->admin, 'resolve', [$this->ticket->id])->assertSessionHasErrors('action', null, 'bulk');
+        $this->bulk($this->admin, 'start', range(1, 51))->assertSessionHasErrors('ticket_ids', null, 'bulk');
+        $this->assertSame('open', $this->ticket->fresh()->status);
+    }
+
+    public function test_admin_list_shows_bulk_controls_and_student_list_does_not(): void
+    {
+        $this->actingAs($this->admin)->get('/tickets')
+            ->assertSee('Start selected')
+            ->assertSee('name="ticket_ids[]"', false);
+
+        $this->actingAs($this->owner)->get('/tickets')
+            ->assertDontSee('Start selected')
+            ->assertDontSee('name="ticket_ids[]"', false);
+    }
 }

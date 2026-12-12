@@ -14,13 +14,19 @@
 @endphp
 
 @section('content')
-  <p><a href="{{ route('tickets.index') }}">← Back to tickets</a></p>
-  <h1>Ticket #{{ $ticket->id }}: {{ $ticket->subject }}</h1>
+<div class="m4-ui">
+  <div class="page-head">
+    <h1>Ticket #{{ $ticket->id }}: {{ $ticket->subject }}</h1>
+    <div class="tools">
+      <a href="{{ route('tickets.index') }}" class="text-link">Back to list</a>
+    </div>
+  </div>
+  @include('tickets._toast')
 
   <dl>
-    <dt>Status</dt>       <dd><span class="badge">{{ \App\Models\Ticket::label($ticket->status) }}</span></dd>
+    <dt>Status</dt>       <dd><span class="badge badge-{{ $ticket->status }}">{{ \App\Models\Ticket::label($ticket->status) }}</span></dd>
     <dt>Category</dt>     <dd>{{ $ticket->category }}</dd>
-    <dt>Priority</dt>     <dd>{{ \App\Models\Ticket::label($ticket->priority) }}</dd>
+    <dt>Priority</dt>     <dd><span class="badge badge-{{ $ticket->priority }}">{{ \App\Models\Ticket::label($ticket->priority) }}</span></dd>
     <dt>Equipment</dt>    <dd>{{ $equipmentLabel }}</dd>
     <dt>Submitted by</dt> <dd>{{ $ticket->user->name }}</dd>
     <dt>Submitted</dt>    <dd>{{ $ticket->created_at->format('d M Y, H:i') }}</dd>
@@ -48,18 +54,25 @@
   @endif
 
   {{-- Buttons: only the actions the current state allows AND this user may do --}}
-  <p>
+  <div class="actions">
     @can('update', $ticket)
       <a class="button" href="{{ route('tickets.edit', $ticket) }}">Edit ticket</a>
     @endcan
     @foreach ($actions as $action)
-      <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="inline">
+      {{-- Withdrawing closes the ticket for good, so ask first (dialog script in _toast.blade.php) --}}
+      <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="inline"
+        @if ($action === 'withdraw')
+          data-confirm-title="Withdraw ticket #{{ $ticket->id }}?"
+          data-confirm-text="The ticket will be closed straight away and cannot be reopened. If the problem comes back, you will need to submit a new ticket."
+          data-confirm-ok="Yes, withdraw it"
+          data-confirm-cancel="Keep my ticket"
+        @endif>
         @csrf
         <input type="hidden" name="action" value="{{ $action }}">
-        <button type="submit">{{ $actionLabels[$action] }}</button>
+        <button type="submit" class="{{ ['start' => 'primary', 'resolve' => 'primary', 'close' => 'primary', 'withdraw' => 'danger'][$action] ?? '' }}">{{ $actionLabels[$action] }}</button>
       </form>
     @endforeach
-  </p>
+  </div>
 
   <h2>Replies</h2>
 
@@ -89,15 +102,16 @@
         @error('body') <small class="error">{{ $message }}</small> @enderror
       </label>
       <label>Photos (optional)
-        <input type="file" name="photos[]" accept=".jpg,.jpeg,.png" multiple>
-        <small class="hint">JPG or PNG, up to 2 MB each, at most {{ config('module4.max_photos') }} photos.</small>
+        <input type="file" name="photos[]" accept=".jpg,.jpeg,.png" multiple data-max-kb="{{ config('module4.max_photo_kb') }}" data-max-count="{{ config('module4.max_photos') }}" data-used="0" data-owner="reply">
+        <small class="hint">JPG or PNG, up to 2 MB each, at most {{ config('module4.max_photos') }} photos per reply. You can add them one at a time.</small>
         @error('photos') <small class="error">{{ $message }}</small> @enderror
-        @error('photos.*') <small class="error">{{ $message }}</small> @enderror
+        @foreach (array_unique(\Illuminate\Support\Arr::flatten($errors->get('photos.*'))) as $message) <small class="error">{{ $message }}</small> @endforeach
       </label>
-      <button type="submit">Send reply</button>
+      <button type="submit" class="primary">Send reply</button>
       <small class="hint">A reply cannot be changed after it is sent.</small>
     </form>
   @else
     <p class="hint">This ticket is closed, so no more replies can be added.</p>
   @endcan
+</div>
 @endsection

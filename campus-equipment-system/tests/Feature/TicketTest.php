@@ -88,6 +88,21 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('tickets', count($ids));
     }
 
+    // An item Module 1 lists but that has no row in the equipment table (an old seed) must
+    // give a validation message, not a foreign key error (SQLSTATE 1452) and a 500 page.
+    public function test_listed_equipment_missing_from_the_table_gives_a_friendly_error(): void
+    {
+        \Illuminate\Support\Facades\DB::table('equipment')->where('id', 1)->delete();
+
+        $this->actingAs(User::factory()->create())
+            ->from('/tickets/create')
+            ->post('/tickets', $this->validTicket(['equipment_id' => 1]))
+            ->assertRedirect('/tickets/create')
+            ->assertSessionHasErrors(['equipment_id' => 'This equipment item is not in the equipment records yet. Please choose another item.']);
+
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
     // Module 1's real API sends the database value ("retired"), not "Retired".
     // Retired equipment must still be hidden from the dropdown and marked on old tickets.
     public function test_lowercase_status_from_module1_api_is_understood(): void
@@ -279,6 +294,44 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('tickets', 0);
     }
 
+    public function test_every_photo_error_is_shown_as_a_toast(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/tickets/create')
+            ->followingRedirects()
+            ->post('/tickets', $this->validTicket(['photos' => [
+                UploadedFile::fake()->create('note.txt', 5, 'text/plain'),
+                UploadedFile::fake()->create('big.jpg', 3000, 'image/jpeg'),
+            ]]))
+            ->assertSee('id="m4-toasts"', false)
+            // Both messages are passed to the toast script, not only the first one
+            ->assertSee('Photos must be JPG or PNG files.')
+            ->assertSee('Each photo must be 2 MB or smaller.');
+    }
+
+    public function test_photo_inputs_carry_the_limits_for_the_instant_check(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/tickets/create')
+            ->assertSee('data-max-kb="'.config('module4.max_photo_kb').'"', false)
+            ->assertSee('data-max-count="'.config('module4.max_photos').'"', false)
+            ->assertSee('data-used="0"', false);
+    }
+
+    public function test_reply_photo_picker_starts_empty_even_when_the_ticket_has_photos(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $this->actingAs($user)->post('/tickets', $this->validTicket(['photos' => [$this->photo(), $this->photo()]]));
+        $ticket = Ticket::first();
+
+        // The ticket has 2 photos, but a new reply still gets all 3 of its own
+        $this->actingAs($user)->get("/tickets/{$ticket->id}")
+            ->assertSee('data-used="0"', false);
+    }
+
     // ---------- Edit ----------
 
     public function test_owner_can_edit_an_open_ticket_and_swap_photos(): void
@@ -326,35 +379,34 @@ class TicketTest extends TestCase
 
     // ---------- Photos on replies ----------
 
-    // Module 4 (Lai Chee Kit): the 3-photo limit counts the ticket's photos and its replies' photos together
-    public function test_reply_photos_count_towards_the_three_photo_limit(): void
+    // Module 4 (Lai Chee Kit): each reply has its own 3 photos, so a long chat can keep sending photos
+    public function test_each_reply_has_its_own_three_photo_limit(): void
     {
         Storage::fake('local');
         $owner = User::factory()->create();
         $ticket = $this->createTicket($owner);
 
+        $three = fn (string $p) => [$this->photo($p.'1.jpg'), $this->photo($p.'2.jpg'), $this->photo($p.'3.jpg')];
+
+        // Two replies with 3 photos each are both fine
         $this->actingAs($owner)
-            ->post("/tickets/{$ticket->id}/replies", ['body' => 'First reply', 'photos' => [$this->photo('a.jpg'), $this->photo('b.jpg')]])
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'First reply', 'photos' => $three('a')])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($owner)
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Second reply', 'photos' => $three('b')])
             ->assertSessionHasNoErrors();
 
-        // Two photos are on the ticket now, so two more would make four
+        // But one reply cannot carry 4
         $this->actingAs($owner)
-            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Second reply', 'photos' => [$this->photo('c.jpg'), $this->photo('d.jpg')]])
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Too many', 'photos' => [...$three('c'), $this->photo('c4.jpg')]])
             ->assertSessionHasErrors('photos');
 
-        $this->assertDatabaseCount('ticket_replies', 1);
-        $this->assertDatabaseCount('ticket_attachments', 2);
-
-        // One more photo still fits
-        $this->actingAs($owner)
-            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Third reply', 'photos' => [$this->photo('e.jpg')]])
-            ->assertSessionHasNoErrors();
-
-        $this->assertDatabaseCount('ticket_attachments', 3);
+        $this->assertDatabaseCount('ticket_replies', 2);
+        $this->assertDatabaseCount('ticket_attachments', 6);
     }
 
-    // Module 4 (Lai Chee Kit): the same limit applies when the submitter edits the ticket afterwards
-    public function test_reply_photos_count_when_the_ticket_is_edited(): void
+    // Module 4 (Lai Chee Kit): photos in replies do not use up the ticket's own 3 photos
+    public function test_reply_photos_do_not_block_editing_the_ticket_photos(): void
     {
         Storage::fake('local');
         $owner = User::factory()->create();
@@ -364,11 +416,36 @@ class TicketTest extends TestCase
             ->post("/tickets/{$ticket->id}/replies", ['body' => 'Photos of the fault', 'photos' => [$this->photo('a.jpg'), $this->photo('b.jpg'), $this->photo('c.jpg')]])
             ->assertSessionHasNoErrors();
 
-        // The ticket itself has no photo, but three are already on its reply, so the edit cannot add one
         $this->actingAs($owner)
             ->put("/tickets/{$ticket->id}", $this->validTicket(['photos' => [$this->photo('d.jpg')]]))
-            ->assertSessionHasErrors('photos');
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('ticket_attachments', 3);
+        $this->assertCount(1, $ticket->fresh()->photos);
+        $this->assertDatabaseCount('ticket_attachments', 4);
+    }
+
+    public function test_ticket_and_report_filters_apply_by_themselves(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get('/tickets')->assertOk()
+            ->assertSee('class="filters" data-auto-apply', false)
+            ->assertSee("form[data-auto-apply]", false);
+
+        $this->actingAs($admin)->get('/reports/tickets')->assertOk()
+            ->assertSee('class="filters" data-auto-apply', false)
+            ->assertSee("form[data-auto-apply]", false);
+    }
+
+    public function test_withdraw_button_asks_for_confirmation_first(): void
+    {
+        $owner = User::factory()->create();
+        $ticket = $this->createTicket($owner);
+
+        $this->actingAs($owner)->get("/tickets/{$ticket->id}")->assertOk()
+            ->assertSee('Withdraw ticket')
+            ->assertSee('data-confirm-title="Withdraw ticket #'.$ticket->id.'?"', false)
+            ->assertSee('data-confirm-ok="Yes, withdraw it"', false)
+            ->assertSee('m4-confirm', false);
     }
 }

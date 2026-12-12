@@ -5,7 +5,7 @@
 @section('content')
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Equipment Locations</h2>
-        <a href="{{ route('equipment.index') }}" class="text-sm underline">Back to equipment</a>
+        <a href="{{ route('equipment.index') }}" class="eq-btn eq-btn-secondary">Back to equipment</a>
     </div>
 
     @if (session('success'))
@@ -33,12 +33,12 @@
             <x-input-error :messages="$errors->get('room_number')" class="mt-2" />
         </div>
         <div>
-            <x-primary-button>{{ __('Add Location') }}</x-primary-button>
+            <button type="submit" class="eq-btn eq-btn-primary">{{ __('Add Location') }}</button>
         </div>
     </form>
 
     <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left text-gray-700 dark:text-gray-300">
+        <table class="eq-table min-w-full text-sm text-left text-gray-700 dark:text-gray-300">
             <thead class="text-xs uppercase text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
                 <tr>
                     <th class="py-2 pe-3">Name</th>
@@ -56,12 +56,12 @@
                         <td class="py-2 pe-3">{{ $location->room_number ?? '-' }}</td>
                         <td class="py-2 pe-3">{{ $counts[$location->id] ?? 0 }}</td>
                         <td class="py-2">
-                            <div class="flex gap-3 whitespace-nowrap">
-                                <a href="{{ route('locations.edit', $location) }}" class="underline">Edit</a>
+                            <div class="flex items-center gap-2 whitespace-nowrap">
+                                <a href="{{ route('locations.edit', $location) }}" class="eq-btn eq-btn-primary eq-btn-sm">Edit</a>
                                 <form method="POST" action="{{ route('locations.destroy', $location) }}" onsubmit="return confirm('Delete this location?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="underline text-red-600 dark:text-red-400">Delete</button>
+                                    <button type="submit" class="eq-btn eq-btn-danger eq-btn-sm">Delete</button>
                                 </form>
                             </div>
                         </td>

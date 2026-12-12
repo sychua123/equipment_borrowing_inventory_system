@@ -1,7 +1,9 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Throwable;
 use App\Models\Category;
 use App\Models\Equipment;
 use App\Models\Location;
@@ -14,35 +16,60 @@ use Illuminate\View\View;
 
 class EquipmentController extends Controller
 {
-    public const STATUSES = ['available', 'borrowed', 'under_maintenance', 'lost', 'disposed'];
+    public const STATUSES = ['available', 'borrowed', 'under_maintenance', 'lost', 'retired'];
     public const CONDITIONS = ['good', 'minor_damage', 'major_damage'];
 
-    public function index(Request $request): View
+    public function index(Request $request)
     {
-        $query = Equipment::with(['category', 'location'])->orderBy('equipment_name');
+        $statuses = ['available', 'borrowed', 'under_maintenance', 'lost', 'retired'];
+        $categories = Category::orderBy('category_name')->get();
 
-        $search = trim((string) $request->query('search'));
-        if ($search !== '') {
+        // Whitelist of sortable columns to prevent SQL injection via column names
+        $allowedSorts = [
+            'asset_tag' => 'equipment.asset_tag',
+            'equipment_name' => 'equipment.equipment_name',
+            'category' => 'categories.category_name',
+            'location' => 'locations.location_name',
+            'status' => 'equipment.status',
+        ];
+
+        $sort = array_key_exists($request->input('sort'), $allowedSorts)
+            ? $request->input('sort')
+            : 'asset_tag';
+
+        $direction = strtolower((string) $request->input('direction')) === 'desc' ? 'desc' : 'asc';
+
+        $query = Equipment::query()
+            ->with(['category', 'location'])
+            ->leftJoin('categories', 'equipment.category_id', '=', 'categories.id')
+            ->leftJoin('locations', 'equipment.location_id', '=', 'locations.id')
+            ->select('equipment.*');
+
+        // Keyword search and filter conditions
+        if ($request->filled('search')) {
+            $search = $request->input('search');
             $query->where(function ($q) use ($search) {
-                $q->where('equipment_name', 'like', "%{$search}%")
-                    ->orWhere('asset_tag', 'like', "%{$search}%")
-                    ->orWhere('serial_number', 'like', "%{$search}%");
+                $q->where('equipment.equipment_name', 'like', "%{$search}%")
+                    ->orWhere('equipment.asset_tag', 'like', "%{$search}%")
+                    ->orWhere('equipment.serial_number', 'like', "%{$search}%");
             });
         }
 
-        if (in_array($request->query('status'), self::STATUSES, true)) {
-            $query->where('status', $request->query('status'));
+        if ($request->filled('status') && in_array($request->input('status'), $statuses, true)) {
+            $query->where('equipment.status', $request->input('status'));
         }
 
         if ($request->filled('category_id')) {
-            $query->where('category_id', (int) $request->query('category_id'));
+            $query->where('equipment.category_id', $request->input('category_id'));
         }
 
-        return view('equipment.index', [
-            'equipment' => $query->paginate(10)->withQueryString(),
-            'categories' => Category::orderBy('category_name')->get(),
-            'statuses' => self::STATUSES,
-        ]);
+        // Apply sorting and preserve all active query parameters across pagination links
+        $equipment = $query
+            ->orderBy($allowedSorts[$sort], $direction)
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('equipment.index', compact('equipment', 'statuses', 'categories', 'sort', 'direction'));
     }
 
     public function create(): View
@@ -81,7 +108,10 @@ class EquipmentController extends Controller
             ->orderByDesc('changed_at')
             ->get();
 
-        return view('equipment.show', compact('equipment', 'histories'));
+        // Module 1 consumes Module 4's web service
+        $faultCheck = $this->openFaultTickets($equipment->id);
+
+        return view('equipment.show', compact('equipment', 'histories', 'faultCheck'));
     }
 
     public function edit(Equipment $equipment): View
@@ -127,15 +157,55 @@ class EquipmentController extends Controller
      */
     public function image(Equipment $equipment)
     {
-        abort_unless(
-            $equipment->image_path && Storage::disk('local')->exists($equipment->image_path),
-            404
-        );
+        abort_unless($equipment->image_path, 404);
 
-        return Storage::disk('local')->response($equipment->image_path, null, [
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => "default-src 'none'",
-        ]);
+        // 1. Serve newly uploaded images from private local storage (storage/app/private/...)
+        if (Storage::disk('local')->exists($equipment->image_path)) {
+            return response()->file(Storage::disk('local')->path($equipment->image_path));
+        }
+
+        // 2. Fallback to shared default images stored in public/ for seeded records
+        $publicFile = public_path($equipment->image_path);
+        if (is_file($publicFile)) {
+            return response()->file($publicFile);
+        }
+
+        abort(404);
+    }
+
+
+    /**
+     * Module 1 consumes Module 4's web service: ask Module 4 for the open fault
+     * tickets of one equipment item. Returns the "data" block, or null when
+     * Module 4 does not answer (the page must still open normally).
+     */
+    private function openFaultTickets(int $equipmentId): ?array
+    {
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders(['X-API-KEY' => config('module4.api_key')])
+                ->timeout(5)
+                ->get(
+                    rtrim(config('services.module4.url'), '/') . "/api/m4/equipment/{$equipmentId}/open-fault-tickets",
+                    [
+                        'requestID' => (string) Str::uuid(),
+                        'timeStamp' => now()->format('Y-m-d H:i:s'),
+                    ]
+                );
+
+            $body = $response->json();
+
+            // IFA: only trust "data" when status is "S" (success)
+            if (is_array($body) && ($body['status'] ?? null) === 'S') {
+                return $body['data'] ?? null;
+            }
+
+            return null;
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     private function rules(?Equipment $equipment = null): array
