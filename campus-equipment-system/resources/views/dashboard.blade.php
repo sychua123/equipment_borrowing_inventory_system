@@ -3,7 +3,11 @@
 @section('title', 'Dashboard')
 
 @section('content')
-  <h1>Dashboard</h1>
+<div class="m4-ui">
+  <div class="page-head">
+    <h1>Dashboard</h1>
+    <div class="tools"><a href="{{ route('tickets.index') }}" class="button primary">All tickets</a></div>
+  </div>
   <p class="hint">This month: {{ $filter->rangeLabel() }}</p>
 
   <div class="panel">
@@ -12,9 +16,9 @@
       <tbody>
         @forelse ($waiting as $ticket)
           <tr>
-            <td><a href="{{ route('tickets.show', $ticket) }}">#{{ $ticket->id }} {{ $ticket->subject }}</a></td>
-            <td>{{ \App\Models\Ticket::label($ticket->priority) }}</td>
-            <td><span class="badge">{{ \App\Models\Ticket::label($ticket->status) }}</span></td>
+            <td><a class="title" href="{{ route('tickets.show', $ticket) }}">#{{ $ticket->id }} {{ $ticket->subject }}</a></td>
+            <td><span class="badge badge-{{ $ticket->priority }}">{{ \App\Models\Ticket::label($ticket->priority) }}</span></td>
+            <td><span class="badge badge-{{ $ticket->status }}">{{ \App\Models\Ticket::label($ticket->status) }}</span></td>
             <td>{{ $ticket->user->name }}</td>
             <td class="hint">{{ $ticket->created_at->diffForHumans() }}</td>
           </tr>
@@ -23,7 +27,6 @@
         @endforelse
       </tbody>
     </table>
-    <p><a href="{{ route('tickets.index') }}">See all tickets</a></p>
   </div>
 
   {{-- One panel per report. A panel whose module is not responding shows only its own warning. --}}
@@ -48,7 +51,8 @@
         @include('reports._charts', ['charts' => array_slice($report->charts, 0, 1), 'prefix' => $type])
       @endif
 
-      <p><a href="{{ route('reports.show', $type) }}">Open the full report</a></p>
+      <p><a href="{{ route('reports.show', $type) }}" class="button small">Open the full report</a></p>
     </div>
   @endforeach
+</div>
 @endsection

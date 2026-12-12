@@ -106,3 +106,70 @@
 .m4 .m4-confirm-ok:hover { filter: brightness(1.1); }
 .m4 .m4-confirm-ok:disabled { opacity: .6; cursor: wait; }
 @keyframes m4-confirm-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* ==========================================================================
+   Module 4 pages in the same look as the Equipment pages (Module 1).
+   Only Module 4 views carry .m4-ui, so teammates' pages inside .m4 are not touched.
+   ========================================================================== */
+.m4 .m4-ui { --m4-heading: #1f2937; --m4-cell: #374151; --m4-th: #6b7280; --m4-primary: #4f46e5; --m4-primary-hover: #4338ca; --m4-dark: #374151; --m4-dark-line: #4b5563; font-size: .875rem; }
+@media (prefers-color-scheme: dark) { .m4 .m4-ui { --m4-heading: #e5e7eb; --m4-cell: #d1d5db; --m4-th: #9ca3af; } }
+
+.m4 .m4-ui h1 { margin: 0; font-size: 1.25rem; font-weight: 600; line-height: 1.75rem; color: var(--m4-heading); }
+.m4 .m4-ui h2 { margin: 32px 0 12px; font-size: 1.125rem; font-weight: 600; color: var(--m4-heading); }
+.m4 .m4-ui .panel h2 { margin-top: 16px; }
+
+/* Title on the left, page buttons on the right */
+.m4 .m4-ui .page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+.m4 .m4-ui .page-head .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.m4 .m4-ui .page-head .tools form { margin: 0; }
+.m4 .m4-ui .page-head + .hint { margin-top: -16px; margin-bottom: 20px; }
+.m4 .m4-ui .text-link { color: var(--m4-cell); text-decoration: underline; }
+
+/* Buttons: same shape as .eq-btn. Dark grey by default, indigo for the main action */
+.m4 .m4-ui button[type=submit], .m4 .m4-ui .button { display: inline-flex; align-items: center; justify-content: center; padding: .5rem 1rem; border: 1px solid var(--m4-dark-line); border-radius: .375rem; background: var(--m4-dark); color: #f9fafb; font-size: .75rem; font-weight: 600; letter-spacing: .08em; line-height: 1.2; text-transform: uppercase; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.m4 .m4-ui button[type=submit]:hover, .m4 .m4-ui .button:hover { background: var(--m4-dark-line); }
+.m4 .m4-ui button[type=submit].primary, .m4 .m4-ui .button.primary { background: var(--m4-primary); border-color: transparent; color: #fff; }
+.m4 .m4-ui button[type=submit].primary:hover, .m4 .m4-ui .button.primary:hover { background: var(--m4-primary-hover); }
+.m4 .m4-ui button[type=submit].danger { background: #b91c1c; border-color: transparent; color: #fff; }
+.m4 .m4-ui button[type=submit].danger:hover { background: #991b1b; }
+.m4 .m4-ui button[type=submit].small, .m4 .m4-ui .button.small { padding: .3rem .7rem; font-size: .7rem; }
+.m4 .m4-ui button[type=submit]:disabled { opacity: .6; cursor: wait; }
+
+/* Fields: same as Breeze's text inputs */
+.m4 .m4-ui input:not([type=checkbox]):not([type=file]):not([type=hidden]), .m4 .m4-ui select, .m4 .m4-ui textarea { margin-top: 4px; padding: .5rem .75rem; font-size: .875rem; border-color: #d1d5db; border-radius: .375rem; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+@media (prefers-color-scheme: dark) { .m4 .m4-ui input:not([type=checkbox]):not([type=file]), .m4 .m4-ui select, .m4 .m4-ui textarea { border-color: #374151; background-color: #111827; color: #d1d5db; } }
+.m4 .m4-ui input:focus, .m4 .m4-ui select:focus, .m4 .m4-ui textarea:focus { border-color: #6366f1; outline: none; box-shadow: 0 0 0 1px #6366f1; }
+.m4 .m4-ui label { font-size: .875rem; font-weight: 500; color: var(--m4-cell); }
+.m4 .m4-ui label small, .m4 .m4-ui label .hint { font-weight: 400; }
+
+/* Filter row: no visible labels, fields side by side, buttons at the end */
+.m4 .m4-ui .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: center; margin: 0 0 24px; }
+.m4 .m4-ui .filters label { margin: 0; }
+.m4 .m4-ui .filters input, .m4 .m4-ui .filters select { margin-top: 0; }
+.m4 .m4-ui .filter-buttons { display: flex; gap: 8px; }
+.m4 .m4-ui .bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 16px; }
+
+/* Tables: small grey uppercase headings, rows centred like the equipment list */
+.m4 .m4-ui table { font-size: .875rem; color: var(--m4-cell); }
+.m4 .m4-ui th { padding: .5rem .75rem .5rem 0; font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--m4-th); vertical-align: middle; }
+.m4 .m4-ui td { padding: .75rem .75rem .75rem 0; vertical-align: middle; }
+.m4 .m4-ui td a.title { color: var(--m4-heading); font-weight: 500; text-decoration: none; }
+.m4 .m4-ui td a.title:hover { text-decoration: underline; }
+.m4 .m4-ui tr.unread td { font-weight: 600; }
+
+/* Badges: coloured like the equipment status badges */
+.m4 .m4-ui .badge { padding: .25rem .5rem; border: 0; border-radius: .25rem; font-size: .75rem; font-weight: 500; background: #f3f4f6; color: #374151; }
+.m4 .m4-ui .badge-open { background: #dbeafe; color: #1e40af; }
+.m4 .m4-ui .badge-in_progress, .m4 .m4-ui .badge-medium { background: #fef9c3; color: #854d0e; }
+.m4 .m4-ui .badge-resolved, .m4 .m4-ui .badge-new { background: #dcfce7; color: #166534; }
+.m4 .m4-ui .badge-closed, .m4 .m4-ui .badge-low { background: #e5e7eb; color: #374151; }
+.m4 .m4-ui .badge-high { background: #fee2e2; color: #991b1b; }
+
+/* Cards and panels */
+.m4 .m4-ui .card { border-radius: .5rem; }
+.m4 .m4-ui .card b { color: var(--m4-heading); font-weight: 600; }
+.m4 .m4-ui .panel { border-radius: .5rem; }
+.m4 .m4-ui .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 20px; }
+.m4 .m4-ui .tabs a { margin: 0; padding: .4rem .9rem; border-radius: .375rem; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--m4-cell); border: 1px solid #d1d5db; }
+.m4 .m4-ui .tabs a.current { background: var(--m4-primary); border-color: transparent; color: #fff; }
+.m4 .m4-ui .pager { display: flex; gap: 8px; margin-top: 16px; }

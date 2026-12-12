@@ -3,14 +3,18 @@
 @section('title', 'Edit Ticket #' . $ticket->id)
 
 @section('content')
-  <p><a href="{{ route('tickets.show', $ticket) }}">← Back to the ticket</a></p>
-  <h1>Edit Ticket #{{ $ticket->id }}</h1>
+<div class="m4-ui">
+  <div class="page-head">
+    <h1>Edit Ticket #{{ $ticket->id }}</h1>
+    <div class="tools"><a href="{{ route('tickets.show', $ticket) }}" class="text-link">Back to the ticket</a></div>
+  </div>
   @include('tickets._toast')
 
   <form method="POST" action="{{ route('tickets.update', $ticket) }}" enctype="multipart/form-data">
     @csrf
     @method('PUT')
     @include('tickets._form')
-    <button type="submit">Save changes</button>
+    <button type="submit" class="primary">Save changes</button>
   </form>
+</div>
 @endsection

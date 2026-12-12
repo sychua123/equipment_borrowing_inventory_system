@@ -3,13 +3,21 @@
 @section('title', $report->title)
 
 @section('content')
+<div class="m4-ui">
   <p class="tabs">
     @foreach (\App\Http\Controllers\ReportController::REPORTS as $key => [$label])
       <a href="{{ route('reports.show', $key) }}" class="{{ $key === $type ? 'current' : '' }}">{{ $label }}</a>
     @endforeach
   </p>
 
-  <h1>{{ $report->title }}</h1>
+  <div class="page-head">
+    <h1>{{ $report->title }}</h1>
+    <div class="tools">
+      {{-- The export links carry the same filter as the screen --}}
+      <a class="button" href="{{ route('reports.export', [$type, 'csv'] + $filter->toQuery()) }}">Export CSV</a>
+      <a class="button" href="{{ route('reports.export', [$type, 'pdf'] + $filter->toQuery()) }}">Export PDF</a>
+    </div>
+  </div>
   <p class="hint">Period: {{ $filter->rangeLabel() }}</p>
 
   @foreach ($errors->all() as $message)
@@ -56,14 +64,12 @@
         </select>
       </label>
     @endif
-    <button type="submit">Apply</button>
+    <div class="filter-buttons">
+      <button type="submit" class="primary">Filter</button>
+      <a href="{{ route('reports.show', $type) }}" class="button">Reset</a>
+    </div>
   </form>
 
-  <p>
-    {{-- The export links carry the same filter as the screen --}}
-    <a class="button" href="{{ route('reports.export', [$type, 'csv'] + $filter->toQuery()) }}">Export CSV</a>
-    <a class="button" href="{{ route('reports.export', [$type, 'pdf'] + $filter->toQuery()) }}">Export PDF</a>
-  </p>
 
   @foreach ($report->notices as $notice)
     <p class="warn">{{ $notice }}</p>
@@ -103,4 +109,5 @@
     </div>
   @endforeach
   @include('tickets._auto_apply')
+</div>
 @endsection

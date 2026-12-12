@@ -14,14 +14,19 @@
 @endphp
 
 @section('content')
-  <p><a href="{{ route('tickets.index') }}">← Back to tickets</a></p>
-  <h1>Ticket #{{ $ticket->id }}: {{ $ticket->subject }}</h1>
+<div class="m4-ui">
+  <div class="page-head">
+    <h1>Ticket #{{ $ticket->id }}: {{ $ticket->subject }}</h1>
+    <div class="tools">
+      <a href="{{ route('tickets.index') }}" class="text-link">Back to list</a>
+    </div>
+  </div>
   @include('tickets._toast')
 
   <dl>
-    <dt>Status</dt>       <dd><span class="badge">{{ \App\Models\Ticket::label($ticket->status) }}</span></dd>
+    <dt>Status</dt>       <dd><span class="badge badge-{{ $ticket->status }}">{{ \App\Models\Ticket::label($ticket->status) }}</span></dd>
     <dt>Category</dt>     <dd>{{ $ticket->category }}</dd>
-    <dt>Priority</dt>     <dd>{{ \App\Models\Ticket::label($ticket->priority) }}</dd>
+    <dt>Priority</dt>     <dd><span class="badge badge-{{ $ticket->priority }}">{{ \App\Models\Ticket::label($ticket->priority) }}</span></dd>
     <dt>Equipment</dt>    <dd>{{ $equipmentLabel }}</dd>
     <dt>Submitted by</dt> <dd>{{ $ticket->user->name }}</dd>
     <dt>Submitted</dt>    <dd>{{ $ticket->created_at->format('d M Y, H:i') }}</dd>
@@ -64,7 +69,7 @@
         @endif>
         @csrf
         <input type="hidden" name="action" value="{{ $action }}">
-        <button type="submit">{{ $actionLabels[$action] }}</button>
+        <button type="submit" class="{{ ['start' => 'primary', 'resolve' => 'primary', 'close' => 'primary', 'withdraw' => 'danger'][$action] ?? '' }}">{{ $actionLabels[$action] }}</button>
       </form>
     @endforeach
   </div>
@@ -102,10 +107,11 @@
         @error('photos') <small class="error">{{ $message }}</small> @enderror
         @foreach (array_unique(\Illuminate\Support\Arr::flatten($errors->get('photos.*'))) as $message) <small class="error">{{ $message }}</small> @endforeach
       </label>
-      <button type="submit">Send reply</button>
+      <button type="submit" class="primary">Send reply</button>
       <small class="hint">A reply cannot be changed after it is sent.</small>
     </form>
   @else
     <p class="hint">This ticket is closed, so no more replies can be added.</p>
   @endcan
+</div>
 @endsection
