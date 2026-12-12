@@ -8,18 +8,19 @@ use App\Models\User;
 use App\Services\FineManagementService;
 use App\Services\Inventory\EquipmentStatusService;
 use App\Services\NotificationService;
-use App\Services\Borrowing\Module3DamageReportClient;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class EquipmentReturnService
 {
     public function __construct(
-    private EquipmentStatusService $equipmentStatusService,
-    private FineManagementService $fineManagementService,
-    private Module3DamageReportClient $damageReportClient,
-    private NotificationService $notificationService
+        private EquipmentStatusService $equipmentStatusService,
+        private FineManagementService $fineManagementService,
+        private Module3DamageReportClient $damageReportClient,
+        private NotificationService $notificationService
     ) {
     }
 
@@ -27,11 +28,11 @@ class EquipmentReturnService
      * Receive and process one returned equipment item.
      */
     public function returnItem(
-    int $borrowingItemId,
-    User $admin,
-    string $returnCondition,
-    ?string $damageDescription = null,
-    ?string $evidenceUrl = null
+        int $borrowingItemId,
+        User $admin,
+        string $returnCondition,
+        ?string $damageDescription = null,
+        ?string $evidenceUrl = null
     ): BorrowingItem {
 
         // Only Admin users can process equipment returns.
@@ -52,44 +53,23 @@ class EquipmentReturnService
             ]);
         }
 
-        // Send a damage report to Module 3 before starting the
-        // local return transaction. This avoids holding database
-        // locks while waiting for the external HTTP request.
-        if (in_array($returnCondition, ['minor_damage', 'major_damage'], true)) {
-
-            if (blank($damageDescription)) {
-                throw ValidationException::withMessages([
-                    'damage_description' => 'A damage description is required.',
-                ]);
-            }
-
-            $itemForReport = BorrowingItem::query()
-                ->with('equipment')
-                ->findOrFail($borrowingItemId);
-
-            if (
-                ! in_array($itemForReport->status, ['issued', 'overdue'], true)
-                || $itemForReport->actual_return_date !== null
-            ) {
-                throw ValidationException::withMessages([
-                    'return' => 'This equipment cannot be returned in its current status.',
-                ]);
-            }
-
-            $this->damageReportClient->createDamageReport(
-                (int) $itemForReport->equipment_id,
-                (int) $itemForReport->id,
-                (int) $admin->id,
-                $returnCondition,
-                $damageDescription,
-                $evidenceUrl
-            );
+        // Damage description is compulsory for damaged equipment.
+        if (
+            in_array($returnCondition, ['minor_damage', 'major_damage'], true)
+            && blank($damageDescription)
+        ) {
+            throw ValidationException::withMessages([
+                'damage_description' => 'A damage description is required.',
+            ]);
         }
 
-        return DB::transaction(function () use (
+        // Complete Module 2 return processing first.
+        $returnedItem = DB::transaction(function () use (
             $borrowingItemId,
             $admin,
-            $returnCondition
+            $returnCondition,
+            $damageDescription,
+            $evidenceUrl
         ) {
 
             // Lock the borrowing item to prevent duplicate returns.
@@ -117,7 +97,6 @@ class EquipmentReturnService
             }
 
             // Calculate overdue fine BEFORE recording the return date.
-            // This ensures the overdue strategy can calculate correctly.
             $this->fineManagementService->updateOverdueFine($item);
 
             // Update Module 1 equipment status.
@@ -139,6 +118,22 @@ class EquipmentReturnService
             $item->actual_return_date = now();
             $item->received_by = $admin->id;
             $item->status = 'returned';
+
+            // Set damage report synchronization status.
+            if (in_array($returnCondition, ['minor_damage', 'major_damage'], true)) {
+                $item->damage_report_sync_status = 'pending';
+                $item->damage_report_synced_at = null;
+                $item->damage_report_sync_error = null;
+                $item->damage_report_description = $damageDescription;
+                $item->damage_report_evidence_url = $evidenceUrl;
+            } else {
+                $item->damage_report_sync_status = 'not_required';
+                $item->damage_report_synced_at = null;
+                $item->damage_report_sync_error = null;
+                $item->damage_report_description = null;
+                $item->damage_report_evidence_url = null;
+            }
+
             $item->saveOrFail();
 
             // Notify the borrower.
@@ -177,5 +172,48 @@ class EquipmentReturnService
                 'fines',
             ]);
         });
+
+        // Module 3 synchronization happens AFTER the Module 2
+        // transaction has successfully committed.
+        if (
+            in_array($returnCondition, ['minor_damage', 'major_damage'], true)
+            && $returnedItem->damage_report_sync_status === 'pending'
+        ) {
+            try {
+                $this->damageReportClient->createDamageReport(
+                    (int) $returnedItem->equipment_id,
+                    (int) $returnedItem->id,
+                    (int) $admin->id,
+                    $returnCondition,
+                    $damageDescription,
+                    $evidenceUrl
+                );
+
+                // Record successful synchronization.
+                $returnedItem->damage_report_sync_status = 'synced';
+                $returnedItem->damage_report_synced_at = now();
+                $returnedItem->damage_report_sync_error = null;
+                $returnedItem->saveOrFail();
+
+            } catch (Throwable $exception) {
+                // The equipment return remains successful.
+                // The damage report can be retried later.
+                $returnedItem->damage_report_sync_status = 'failed';
+                $returnedItem->damage_report_sync_error = $exception->getMessage();
+                $returnedItem->saveOrFail();
+
+                Log::error('Module 3 damage report synchronization failed.', [
+                    'borrowing_item_id' => $returnedItem->id,
+                    'exception' => $exception->getMessage(),
+                ]);
+            }
+        }
+
+        return $returnedItem->fresh([
+            'equipment',
+            'borrowingRequest',
+            'receivedBy',
+            'fines',
+        ]);
     }
 }

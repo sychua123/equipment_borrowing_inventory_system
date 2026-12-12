@@ -12,3 +12,8 @@ Artisan::command('inspire', function () {
 Schedule::command('app:mark-overdue-borrowing-items')
     ->dailyAt('00:05')
     ->withoutOverlapping();
+
+// Retry failed Module 3 damage report synchronization every 5 minutes.
+Schedule::command('app:retry-damage-report-sync')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

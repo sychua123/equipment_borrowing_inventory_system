@@ -23,7 +23,7 @@ class AdminBorrowingRequestController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'status' => [
                 'nullable',
-                'in:pending,approved,partially_approved,rejected,issued,partially_returned,returned,cancelled',
+                'in:pending,approved,partially_approved,rejected,issued,partially_returned,returned,cancelled,lost',
             ],
             'sort' => [
                 'nullable',

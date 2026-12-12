@@ -133,6 +133,9 @@
                 <option value="cancelled" @selected($selectedStatus === 'cancelled')>
                     Cancelled
                 </option>
+                <option value="lost" @selected($selectedStatus === 'lost')>
+                    Lost
+                </option>
             </select>
 
             <button type="submit" class="admin-filter-button">

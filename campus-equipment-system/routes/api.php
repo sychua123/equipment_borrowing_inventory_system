@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\EquipmentStatusController;
 use App\Http\Controllers\Api\DamageReportController;
 use App\Http\Controllers\Api\EquipmentListController;
 use App\Http\Controllers\Api\DamageRepairCompletedController;
+use App\Http\Controllers\Api\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // throttle:60,1 = at most 60 calls per minute; module.key = the caller must send the shared X-API-KEY
@@ -46,3 +47,8 @@ Route::middleware(['throttle:60,1', 'module.key'])->group(function () {
         [DamageReportController::class, 'store']
     )->name('api.m3.damage-reports.store');
 });
+
+// Stripe Webhook: Receive payment events from Stripe
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])
+    ->middleware('throttle:120,1')
+    ->name('stripe.webhook');

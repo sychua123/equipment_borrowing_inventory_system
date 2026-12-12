@@ -19,6 +19,7 @@ use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\UserManagementController;
+use App\Http\Controllers\FinePaymentController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -77,6 +78,10 @@ Route::middleware('auth')->group(function () {
         // Module 2: Borrower Fine Management
         Route::get('/my-fines', [FineController::class, 'index'])
             ->name('fines.index');
+
+        // Module 2: Stripe Fine Payment
+        Route::post('/my-fines/{fine}/checkout', [FinePaymentController::class, 'checkout'])
+            ->name('fines.checkout');
     });
 
     // Dashboard and reports: Admin only

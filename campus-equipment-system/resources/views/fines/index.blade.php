@@ -15,37 +15,28 @@
         </p>
     </div>
 
+    
     {{-- Fine summary --}}
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
 
         <div class="bg-white rounded-lg shadow p-5">
             <p class="text-sm text-gray-500">Total Fines</p>
             <p class="mt-2 text-2xl font-bold text-gray-900">
-                {{ $fines->total() }}
+                {{ $summary['total'] }}
             </p>
         </div>
 
         <div class="bg-white rounded-lg shadow p-5">
             <p class="text-sm text-gray-500">Unpaid Fines</p>
             <p class="mt-2 text-2xl font-bold text-red-600">
-                RM{{ number_format(
-                    (float) $fines->getCollection()
-                        ->where('payment_status', 'unpaid')
-                        ->sum('fine_amount'),
-                    2
-                ) }}
+                RM{{ number_format((float) $summary['unpaid_amount'], 2) }}
             </p>
         </div>
 
         <div class="bg-white rounded-lg shadow p-5">
             <p class="text-sm text-gray-500">Paid Fines</p>
             <p class="mt-2 text-2xl font-bold text-green-600">
-                RM{{ number_format(
-                    (float) $fines->getCollection()
-                        ->where('payment_status', 'paid')
-                        ->sum('fine_amount'),
-                    2
-                ) }}
+                RM{{ number_format((float) $summary['paid_amount'], 2) }}
             </p>
         </div>
 
@@ -98,6 +89,9 @@
                             <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                                 Issued Date
                             </th>
+                            <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                                Action
+                            </th>
                         </tr>
                     </thead>
 
@@ -127,10 +121,6 @@
                                         <span class="px-2 py-1 rounded bg-green-100 text-green-700">
                                             Paid
                                         </span>
-                                    @elseif ($fine->payment_status === 'partially_paid')
-                                        <span class="px-2 py-1 rounded bg-yellow-100 text-yellow-700">
-                                            Partially Paid
-                                        </span>
                                     @else
                                         <span class="px-2 py-1 rounded bg-red-100 text-red-700">
                                             Unpaid
@@ -140,6 +130,43 @@
 
                                 <td class="px-5 py-4 text-sm text-gray-600">
                                     {{ $fine->issued_at?->format('d M Y') ?? '-' }}
+                                </td>
+                                <td class="px-5 py-4 text-sm">
+                                    @if (
+                                        in_array($fine->assessment_status, ['not_required', 'assessed'], true) &&
+                                        $fine->payment_status !== 'paid' &&
+                                        (float) $fine->fine_amount > 0
+                                    )
+                                        <form action="{{ route('fines.checkout', $fine) }}" method="POST">
+                                            @csrf
+
+                                            <button
+                                                type="submit"
+                                                class="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                                            >
+                                                Pay RM{{ number_format((float) $fine->fine_amount, 2) }}
+                                            </button>
+                                        </form>
+
+                                    @elseif ($fine->payment_status === 'paid')
+
+                                        <span class="text-green-600 font-medium">
+                                            Fully Paid
+                                        </span>
+
+                                    @elseif ($fine->assessment_status === 'pending')
+
+                                        <span class="text-gray-500">
+                                            Awaiting Assessment
+                                        </span>
+
+                                    @else
+
+                                        <span class="text-gray-500">
+                                            No Payment Required
+                                        </span>
+
+                                    @endif
                                 </td>
                             </tr>
 

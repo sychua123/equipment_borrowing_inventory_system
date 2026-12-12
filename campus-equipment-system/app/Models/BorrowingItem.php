@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class BorrowingItem extends Model
 {
-
     protected $table = 'borrowing_items';
 
     protected $fillable = [
@@ -18,6 +17,11 @@ class BorrowingItem extends Model
         'expected_return_date',
         'actual_return_date',
         'return_condition',
+        'damage_report_sync_status',
+        'damage_report_synced_at',
+        'damage_report_sync_error',
+        'damage_report_description',
+        'damage_report_evidence_url',
         'status',
         'rejection_reason',
         'remarks',
@@ -29,6 +33,7 @@ class BorrowingItem extends Model
             'borrow_date' => 'datetime',
             'expected_return_date' => 'datetime',
             'actual_return_date' => 'datetime',
+            'damage_report_synced_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -68,5 +73,4 @@ class BorrowingItem extends Model
     {
         return $this->hasMany(ViolationRecord::class, 'borrowing_item_id', 'id');
     }
-
 }
