@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 
 class TicketReplyController extends Controller
 {
+    // Save a reply. StoreReplyRequest has already checked the ticket is not Closed.
     public function store(
         StoreReplyRequest $request,
         Ticket $ticket,
@@ -23,6 +24,7 @@ class TicketReplyController extends Controller
         $reply->user()->associate($request->user());
         $reply->save();
 
+        // Save this reply's photos, then notify the other side (submitter or Admin)
         $attachments->store($request->file('photos', []), $ticket, $reply);
         $notifications->replyAdded($ticket, $reply);
 

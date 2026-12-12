@@ -17,6 +17,7 @@ class BorrowingReport implements Report
     {
         $report = new ReportData('Borrowing Usage Report');
 
+        // Two web service calls to Module 2: borrows in the period, and items overdue now
         $recordsResult = $this->borrowing->borrowingRecords($filter->from, $filter->to);
         $overdueResult = $this->borrowing->overdueRecords();
         $report->addNotice($recordsResult->notice());
@@ -81,6 +82,7 @@ class BorrowingReport implements Report
         }
 
         if ($overdueResult->ok) {
+            // Most overdue first
             usort($overdue, fn (array $a, array $b) => $b['days_overdue'] <=> $a['days_overdue']);
 
             $report->addSection(

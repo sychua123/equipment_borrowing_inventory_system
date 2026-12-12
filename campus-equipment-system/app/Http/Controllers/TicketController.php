@@ -26,6 +26,7 @@ class TicketController extends Controller
         private AttachmentService $attachments,
         private NotificationService $notifications,
     ) {
+        // Laravel passes in these helper services for us (dependency injection)
     }
 
     // Ticket list. Admin sees every ticket; Student/Staff see only their own.
@@ -73,6 +74,7 @@ class TicketController extends Controller
         });
     }
 
+    // Show the empty "Submit a Ticket" form, with the equipment list from Module 1
     public function create(): View
     {
         return view('tickets.create', [
@@ -82,19 +84,23 @@ class TicketController extends Controller
         ]);
     }
 
+    // Save a new ticket. StoreTicketRequest has already checked the form before we get here.
     public function store(StoreTicketRequest $request): RedirectResponse
     {
         // user_id comes from the logged-in user, never from the form
         $ticket = $request->user()->tickets()->create($request->ticketData());
 
+        // Save the photos (max 3) and tell the Admin a new ticket arrived
         $this->attachments->store($request->file('photos', []), $ticket);
         $this->notifications->ticketSubmitted($ticket);
 
         return redirect()->route('tickets.show', $ticket)->with('success', 'Your ticket was submitted.');
     }
 
+    // Ticket detail page: the ticket, its photos, its replies and the action buttons
     public function show(Request $request, Ticket $ticket): View
     {
+        // Stop here (403) if this user is not the submitter or an Admin
         Gate::authorize('view', $ticket);
 
         $ticket->load(['user', 'photos', 'replies.user', 'replies.photos']);
@@ -112,6 +118,7 @@ class TicketController extends Controller
         ]);
     }
 
+    // Show the edit form. Only the submitter, and only while the ticket is Open.
     public function edit(Ticket $ticket): View
     {
         Gate::authorize('update', $ticket);
@@ -131,10 +138,12 @@ class TicketController extends Controller
         ]);
     }
 
+    // Save the edited ticket. UpdateTicketRequest checks permission and the form.
     public function update(UpdateTicketRequest $request, Ticket $ticket): RedirectResponse
     {
         $ticket->update($request->ticketData());
 
+        // Delete the photos the user ticked "remove", then add any new ones
         $ticket->photos()
             ->whereIn('id', $request->validated('remove_photos', []))
             ->get()

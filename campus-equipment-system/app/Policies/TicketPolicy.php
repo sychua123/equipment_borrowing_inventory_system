@@ -36,26 +36,32 @@ class TicketPolicy
 
     // ----- Status actions (same names as the methods in TicketState) -----
 
+    // Only the Admin starts work on a ticket (Open -> In Progress)
     public function start(User $user, Ticket $ticket): bool
     {
         return $user->isAdmin();
     }
 
+    // Only the Admin marks a ticket as fixed (In Progress -> Resolved)
     public function resolve(User $user, Ticket $ticket): bool
     {
         return $user->isAdmin();
     }
 
+    // Only the submitter confirms the fix and closes it (Resolved -> Closed).
+    // The Admin cannot close it, so the user always has the final say.
     public function close(User $user, Ticket $ticket): bool
     {
         return $ticket->user_id === $user->id;
     }
 
+    // Only the submitter says "not solved" (Resolved -> In Progress)
     public function reopen(User $user, Ticket $ticket): bool
     {
         return $ticket->user_id === $user->id;
     }
 
+    // Only the submitter cancels their own ticket while it is still Open
     public function withdraw(User $user, Ticket $ticket): bool
     {
         return $ticket->user_id === $user->id;

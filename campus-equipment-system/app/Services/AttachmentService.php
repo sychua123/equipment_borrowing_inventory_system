@@ -33,6 +33,7 @@ class AttachmentService
         }
     }
 
+    // Remove the file from the disk and its row from the database
     public function delete(TicketAttachment $attachment): void
     {
         Storage::disk('local')->delete($attachment->file_path);

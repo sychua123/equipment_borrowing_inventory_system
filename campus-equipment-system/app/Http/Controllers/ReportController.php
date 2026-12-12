@@ -23,6 +23,7 @@ class ReportController extends Controller
         'borrowing' => ['Borrowing usage', BorrowingReport::class],
     ];
 
+    // Show one report on screen. $type is tickets, inventory or borrowing.
     public function show(ReportFilterRequest $request, string $type): View
     {
         $filter = $request->toFilter();
@@ -34,6 +35,7 @@ class ReportController extends Controller
         ]);
     }
 
+    // Download the same report as a CSV or PDF file
     public function export(ReportFilterRequest $request, string $type, string $format, CsvExporter $csv, PdfExporter $pdf): Response
     {
         $filter = $request->toFilter();
@@ -51,6 +53,7 @@ class ReportController extends Controller
         ]);
     }
 
+    // Pick the report class for this type, e.g. 'tickets' => TicketReport
     private function report(string $type): Report
     {
         return app(self::REPORTS[$type][1]);
