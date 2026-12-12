@@ -84,8 +84,15 @@ class EquipmentService
             'name' => (string) ($row['name'] ?? ''),
             'category' => (string) ($row['category'] ?? ''),
             'location' => (string) ($row['location'] ?? ''),
-            'status' => (string) ($row['status'] ?? ''),
+            'status' => $this->statusLabel((string) ($row['status'] ?? '')),
         ];
+    }
+
+    // Module 1's API sends the database value ("under_maintenance"); the fake data sends
+    // "Under Maintenance". Both become "Under Maintenance" so the Retired checks work either way.
+    private function statusLabel(string $status): string
+    {
+        return ucwords(str_replace('_', ' ', strtolower(trim($status))));
     }
 
     private function mapStock(array $row): array

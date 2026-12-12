@@ -88,6 +88,27 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('tickets', count($ids));
     }
 
+    // Module 1's real API sends the database value ("retired"), not "Retired".
+    // Retired equipment must still be hidden from the dropdown and marked on old tickets.
+    public function test_lowercase_status_from_module1_api_is_understood(): void
+    {
+        config(['module4.module1.mock' => false]);
+        \Illuminate\Support\Facades\Cache::flush();
+        \Illuminate\Support\Facades\Http::fake([
+            '*/api/m1/equipment*' => \Illuminate\Support\Facades\Http::response(['status' => 'S', 'data' => [
+                ['equipmentID' => 6, 'assetTag' => 'PRJ-0001', 'name' => 'Epson Projector', 'category' => 'Projector', 'location' => 'Lab 1', 'status' => 'available'],
+                ['equipmentID' => 9, 'assetTag' => 'PRJ-0004', 'name' => 'BenQ Projector', 'category' => 'Projector', 'location' => 'Store Room', 'status' => 'retired'],
+                ['equipmentID' => 4, 'assetTag' => 'LAP-0004', 'name' => 'ThinkPad', 'category' => 'Laptop', 'location' => 'Lab 2', 'status' => 'under_maintenance'],
+            ]]),
+        ]);
+
+        $equipment = app(\App\Services\EquipmentService::class);
+
+        $this->assertSame([6, 4], array_column($equipment->selectable(), 'id'));
+        $this->assertSame('Under Maintenance', $equipment->find(4)['status']);
+        $this->assertStringEndsWith('(retired)', $equipment->label(9));
+    }
+
     public function test_fault_ticket_needs_equipment(): void
     {
         $user = User::factory()->create();
