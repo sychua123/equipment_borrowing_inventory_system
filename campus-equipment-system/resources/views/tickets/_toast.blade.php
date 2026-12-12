@@ -80,7 +80,7 @@
 
     // 2) Photo picker: each pick ADDS photos (it does not replace the earlier ones),
     //    every photo gets a preview with an × to take it out, and the 3-photo limit
-    //    counts photos already on the ticket too. The server checks everything again.
+    //    counts photos already on the ticket when editing it (a new reply starts at 0). The server checks everything again.
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('input[type=file][data-max-kb]').forEach(setUpPicker);
     });
@@ -152,7 +152,7 @@
           } else if (file.size > maxKb * 1024) {
             window.m4Toast('"' + file.name + '" is ' + (file.size / 1048576).toFixed(1) + ' MB. Each photo must be 2 MB or smaller.');
           } else if (freeSlots() <= 0) {
-            window.m4Toast('A ticket can have at most ' + maxCount + ' photos. Remove one with × before adding "' + file.name + '".');
+            window.m4Toast('A ' + (input.dataset.owner || 'ticket') + ' can have at most ' + maxCount + ' photos. Remove one with × before adding "' + file.name + '".');
           } else {
             picked.push(file);
           }

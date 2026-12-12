@@ -38,7 +38,7 @@ abstract class TicketFormRequest extends FormRequest
         ];
     }
 
-    // Extra check after the normal rules: at most 3 photos per ticket in total
+    // Extra check after the normal rules: at most 3 photos on the ticket itself (reply photos are separate)
     public function after(): array
     {
         return [

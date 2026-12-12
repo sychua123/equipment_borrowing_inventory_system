@@ -320,16 +320,16 @@ class TicketTest extends TestCase
             ->assertSee('data-used="0"', false);
     }
 
-    public function test_reply_photo_picker_knows_how_many_slots_are_already_used(): void
+    public function test_reply_photo_picker_starts_empty_even_when_the_ticket_has_photos(): void
     {
         Storage::fake('local');
         $user = User::factory()->create();
         $this->actingAs($user)->post('/tickets', $this->validTicket(['photos' => [$this->photo(), $this->photo()]]));
         $ticket = Ticket::first();
 
-        // 2 photos are on the ticket, so the reply picker may add only 1 more
+        // The ticket has 2 photos, but a new reply still gets all 3 of its own
         $this->actingAs($user)->get("/tickets/{$ticket->id}")
-            ->assertSee('data-used="2"', false);
+            ->assertSee('data-used="0"', false);
     }
 
     // ---------- Edit ----------
@@ -379,35 +379,34 @@ class TicketTest extends TestCase
 
     // ---------- Photos on replies ----------
 
-    // Module 4 (Lai Chee Kit): the 3-photo limit counts the ticket's photos and its replies' photos together
-    public function test_reply_photos_count_towards_the_three_photo_limit(): void
+    // Module 4 (Lai Chee Kit): each reply has its own 3 photos, so a long chat can keep sending photos
+    public function test_each_reply_has_its_own_three_photo_limit(): void
     {
         Storage::fake('local');
         $owner = User::factory()->create();
         $ticket = $this->createTicket($owner);
 
+        $three = fn (string $p) => [$this->photo($p.'1.jpg'), $this->photo($p.'2.jpg'), $this->photo($p.'3.jpg')];
+
+        // Two replies with 3 photos each are both fine
         $this->actingAs($owner)
-            ->post("/tickets/{$ticket->id}/replies", ['body' => 'First reply', 'photos' => [$this->photo('a.jpg'), $this->photo('b.jpg')]])
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'First reply', 'photos' => $three('a')])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($owner)
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Second reply', 'photos' => $three('b')])
             ->assertSessionHasNoErrors();
 
-        // Two photos are on the ticket now, so two more would make four
+        // But one reply cannot carry 4
         $this->actingAs($owner)
-            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Second reply', 'photos' => [$this->photo('c.jpg'), $this->photo('d.jpg')]])
+            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Too many', 'photos' => [...$three('c'), $this->photo('c4.jpg')]])
             ->assertSessionHasErrors('photos');
 
-        $this->assertDatabaseCount('ticket_replies', 1);
-        $this->assertDatabaseCount('ticket_attachments', 2);
-
-        // One more photo still fits
-        $this->actingAs($owner)
-            ->post("/tickets/{$ticket->id}/replies", ['body' => 'Third reply', 'photos' => [$this->photo('e.jpg')]])
-            ->assertSessionHasNoErrors();
-
-        $this->assertDatabaseCount('ticket_attachments', 3);
+        $this->assertDatabaseCount('ticket_replies', 2);
+        $this->assertDatabaseCount('ticket_attachments', 6);
     }
 
-    // Module 4 (Lai Chee Kit): the same limit applies when the submitter edits the ticket afterwards
-    public function test_reply_photos_count_when_the_ticket_is_edited(): void
+    // Module 4 (Lai Chee Kit): photos in replies do not use up the ticket's own 3 photos
+    public function test_reply_photos_do_not_block_editing_the_ticket_photos(): void
     {
         Storage::fake('local');
         $owner = User::factory()->create();
@@ -417,12 +416,12 @@ class TicketTest extends TestCase
             ->post("/tickets/{$ticket->id}/replies", ['body' => 'Photos of the fault', 'photos' => [$this->photo('a.jpg'), $this->photo('b.jpg'), $this->photo('c.jpg')]])
             ->assertSessionHasNoErrors();
 
-        // The ticket itself has no photo, but three are already on its reply, so the edit cannot add one
         $this->actingAs($owner)
             ->put("/tickets/{$ticket->id}", $this->validTicket(['photos' => [$this->photo('d.jpg')]]))
-            ->assertSessionHasErrors('photos');
+            ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseCount('ticket_attachments', 3);
+        $this->assertCount(1, $ticket->fresh()->photos);
+        $this->assertDatabaseCount('ticket_attachments', 4);
     }
 
     public function test_ticket_and_report_filters_apply_by_themselves(): void
