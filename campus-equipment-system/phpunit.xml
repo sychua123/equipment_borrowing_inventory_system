@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="MODULE1_USE_MOCK" value="true" force="true"/>
+        <env name="MODULE2_USE_MOCK" value="true" force="true"/>
     </php>
 </phpunit>
