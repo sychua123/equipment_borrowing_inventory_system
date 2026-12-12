@@ -15,22 +15,48 @@
         <div class="mb-4 p-3 rounded bg-green-100 text-green-800 text-sm">{{ session('success') }}</div>
     @endif
 
+    @if ($faultCheck === null)
+        <p class="mb-4 text-sm text-gray-500">Fault ticket check is unavailable right now.</p>
+    @elseif (($faultCheck['openFaultCount'] ?? 0) > 0)
+        <div class="mb-4 p-3 rounded bg-red-100 text-red-800 text-sm">
+            <p class="font-medium">
+                This equipment has {{ $faultCheck['openFaultCount'] }} open fault ticket(s). Please check before lending it out.
+            </p>
+            <ul class="mt-2 list-disc ps-5">
+                @foreach ($faultCheck['tickets'] ?? [] as $ticket)
+                    <li>#{{ $ticket['ticketID'] ?? '?' }} {{ $ticket['title'] ?? '' }} ({{ $ticket['priority'] ?? '-' }},
+                        {{ $ticket['status'] ?? '-' }})</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <div class="flex flex-wrap items-start gap-6 mb-8">
         @if ($equipment->image_path)
             <img src="{{ route('equipment.image', $equipment) }}" alt="{{ $equipment->equipment_name }}" class="eq-show-img">
         @endif
 
         <dl class="eq-show-info grid grid-cols-2 gap-x-8 gap-y-2 text-sm text-gray-700 dark:text-gray-300">
-            <dt class="font-medium">Asset Tag</dt><dd>{{ $equipment->asset_tag }}</dd>
-            <dt class="font-medium">Category</dt><dd>{{ $equipment->category?->category_name }}</dd>
-            <dt class="font-medium">Location</dt><dd>{{ $equipment->location?->location_name }}</dd>
-            <dt class="font-medium">Brand / Model</dt><dd>{{ $equipment->brand }} {{ $equipment->model }}</dd>
-            <dt class="font-medium">Serial Number</dt><dd>{{ $equipment->serial_number ?? '-' }}</dd>
-            <dt class="font-medium">Condition</dt><dd>{{ ucwords(str_replace('_', ' ', $equipment->equipment_condition)) }}</dd>
-            <dt class="font-medium">Status</dt><dd>{{ ucwords(str_replace('_', ' ', $equipment->status)) }}</dd>
-            <dt class="font-medium">Purchase Date</dt><dd>{{ $equipment->purchase_date?->format('d M Y') ?? '-' }}</dd>
-            <dt class="font-medium">Price</dt><dd>{{ $equipment->purchase_cost !== null ? 'RM '.$equipment->purchase_cost : '-' }}</dd>
-            <dt class="font-medium">Description</dt><dd>{{ $equipment->description ?? '-' }}</dd>
+            <dt class="font-medium">Asset Tag</dt>
+            <dd>{{ $equipment->asset_tag }}</dd>
+            <dt class="font-medium">Category</dt>
+            <dd>{{ $equipment->category?->category_name }}</dd>
+            <dt class="font-medium">Location</dt>
+            <dd>{{ $equipment->location?->location_name }}</dd>
+            <dt class="font-medium">Brand / Model</dt>
+            <dd>{{ $equipment->brand }} {{ $equipment->model }}</dd>
+            <dt class="font-medium">Serial Number</dt>
+            <dd>{{ $equipment->serial_number ?? '-' }}</dd>
+            <dt class="font-medium">Condition</dt>
+            <dd>{{ ucwords(str_replace('_', ' ', $equipment->equipment_condition)) }}</dd>
+            <dt class="font-medium">Status</dt>
+            <dd>{{ ucwords(str_replace('_', ' ', $equipment->status)) }}</dd>
+            <dt class="font-medium">Purchase Date</dt>
+            <dd>{{ $equipment->purchase_date?->format('d M Y') ?? '-' }}</dd>
+            <dt class="font-medium">Price</dt>
+            <dd>{{ $equipment->purchase_cost !== null ? 'RM ' . $equipment->purchase_cost : '-' }}</dd>
+            <dt class="font-medium">Description</dt>
+            <dd>{{ $equipment->description ?? '-' }}</dd>
         </dl>
     </div>
 
@@ -57,7 +83,9 @@
                         <td class="py-2">{{ $history->remarks ?? '-' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="5" class="py-4 text-gray-500">No status changes yet.</td></tr>
+                    <tr>
+                        <td colspan="5" class="py-4 text-gray-500">No status changes yet.</td>
+                    </tr>
                 @endforelse
             </tbody>
         </table>

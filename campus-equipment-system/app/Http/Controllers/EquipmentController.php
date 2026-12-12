@@ -1,7 +1,9 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Throwable;
 use App\Models\Category;
 use App\Models\Equipment;
 use App\Models\Location;
@@ -14,7 +16,7 @@ use Illuminate\View\View;
 
 class EquipmentController extends Controller
 {
-    public const STATUSES = ['available', 'borrowed', 'under_maintenance', 'lost', 'disposed'];
+    public const STATUSES = ['available', 'borrowed', 'under_maintenance', 'lost', 'retired'];
     public const CONDITIONS = ['good', 'minor_damage', 'major_damage'];
 
     public function index(Request $request): View
@@ -81,7 +83,10 @@ class EquipmentController extends Controller
             ->orderByDesc('changed_at')
             ->get();
 
-        return view('equipment.show', compact('equipment', 'histories'));
+        // Module 1 consumes Module 4's web service
+        $faultCheck = $this->openFaultTickets($equipment->id);
+
+        return view('equipment.show', compact('equipment', 'histories', 'faultCheck'));
     }
 
     public function edit(Equipment $equipment): View
@@ -136,6 +141,41 @@ class EquipmentController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'",
         ]);
+    }
+
+
+    /**
+     * Module 1 consumes Module 4's web service: ask Module 4 for the open fault
+     * tickets of one equipment item. Returns the "data" block, or null when
+     * Module 4 does not answer (the page must still open normally).
+     */
+    private function openFaultTickets(int $equipmentId): ?array
+    {
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders(['X-API-KEY' => config('module4.api_key')])
+                ->timeout(5)
+                ->get(
+                    rtrim(config('services.module4.url'), '/') . "/api/m4/equipment/{$equipmentId}/open-fault-tickets",
+                    [
+                        'requestID' => (string) Str::uuid(),
+                        'timeStamp' => now()->format('Y-m-d H:i:s'),
+                    ]
+                );
+
+            $body = $response->json();
+
+            // IFA: only trust "data" when status is "S" (success)
+            if (is_array($body) && ($body['status'] ?? null) === 'S') {
+                return $body['data'] ?? null;
+            }
+
+            return null;
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     private function rules(?Equipment $equipment = null): array

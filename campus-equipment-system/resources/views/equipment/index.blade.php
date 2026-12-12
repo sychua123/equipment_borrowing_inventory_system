@@ -9,7 +9,7 @@
             'borrowed' => 'bg-blue-100 text-blue-800',
             'under_maintenance' => 'bg-yellow-100 text-yellow-800',
             'lost' => 'bg-red-100 text-red-800',
-            'disposed' => 'bg-gray-200 text-gray-700',
+            'retired' => 'bg-gray-200 text-gray-700',
         ];
         $field = 'w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 rounded-md shadow-sm text-sm';
     @endphp
