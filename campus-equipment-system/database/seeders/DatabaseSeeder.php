@@ -18,25 +18,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // The template's test account (kept as in the team template)
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Seed standard system accounts and real equipment catalog first
+        $this->call([
+            UserSeeder::class,
+            EquipmentSeeder::class,
         ]);
 
-        // The tickets below point at equipment rows, so those rows must exist first
-        $this->call(PlaceholderEquipmentSeeder::class);
+        $student = User::where('email', 'student@example.com')->firstOrFail();
+        $staff = User::where('email', 'staff@example.com')->firstOrFail();
+        $admin = User::where('email', 'admin@example.com')->firstOrFail();
 
-        // Module 4 (Lai Chee Kit): TEMPORARY test accounts until Module 1's users are ready
-        $student = User::factory()->create(['name' => 'Sam Student', 'email' => 'student@example.com', 'role' => 'student']);
-        $staff = User::factory()->create(['name' => 'Stella Staff', 'email' => 'staff@example.com', 'role' => 'staff']);
-        $admin = User::factory()->create(['name' => 'Adam Admin', 'email' => 'admin@example.com', 'role' => 'admin']);
-
-        // Module 4 (Lai Chee Kit): sample tickets in every status.
-        // Columns: owner, category, priority, equipment ID, title (stored as subject), description, status, submitted N days ago, resolved N days ago
-        // Priority and status use the template's lowercase enum values.
+        // Module 4 sample tickets pointing to matching equipment IDs (#4 Laptop, #7/#9 Projector, #11 Camera)
         $samples = [
             [$student, 'Fault', 'high', 7, 'Projector shows no image', 'The projector powers on but the screen stays blank, even after changing the HDMI cable.', 'open', 1, null],
             [$student, 'Usage Problem', 'low', null, 'How do I extend my borrowing period?', 'I need the camera for two more days for my assignment shooting.', 'in_progress', 3, null],
@@ -64,7 +56,6 @@ class DatabaseSeeder extends Seeder
             $ticket->closed_at = $status === 'closed' ? Carbon::now()->subDays($resolvedDaysAgo - 1) : null;
             $ticket->save();
 
-            // A short conversation on the tickets the Admin already worked on
             if ($status !== 'open') {
                 $this->reply($ticket, $admin, 'Thank you for the report. We are looking into it.', $submittedDaysAgo);
             }
