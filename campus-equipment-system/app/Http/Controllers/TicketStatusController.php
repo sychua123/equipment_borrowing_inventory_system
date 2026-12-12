@@ -41,16 +41,15 @@ class TicketStatusController extends Controller
     }
 
     // The actions an Admin may run on many tickets at once from the ticket list
-    private const BULK_ACTIONS = ['start', 'close'];
+    private const BULK_ACTIONS = ['start'];
 
     // Most tickets one bulk request may change
     private const BULK_LIMIT = 50;
 
     /**
-     * Admin bulk action: Start (Open -> In Progress) or Close (Resolved -> Closed) the ticked tickets.
+     * Admin bulk action: Start (Open -> In Progress) the ticked tickets. There is no bulk Close: only the submitter closes a ticket, or it closes itself after 7 days Resolved.
      * Each ticket still goes through its own state object, so a ticket whose status does not allow
-     * the action is skipped and left unchanged. Closing here works like the 7-day auto-close,
-     * done early by the Admin, so only Resolved tickets can be closed this way.
+     * the action is skipped and left unchanged.
      */
     public function bulk(Request $request, NotificationService $notifications): RedirectResponse
     {
@@ -86,12 +85,12 @@ class TicketStatusController extends Controller
         $redirect = redirect()->back(fallback: route('tickets.index'));
 
         if ($changed !== []) {
-            $verb = $action === 'start' ? 'started' : 'closed';
+            $verb = 'started';
             $redirect->with('success', count($changed).' ticket(s) '.$verb.': '.implode(', ', $changed).'.');
         }
 
         if ($skipped !== []) {
-            $rule = $action === 'start' ? 'only Open tickets can be started' : 'only Resolved tickets can be closed';
+            $rule = 'only Open tickets can be started';
             $redirect->with('error', count($skipped).' ticket(s) skipped because '.$rule.': '.implode(', ', $skipped).'.');
         }
 

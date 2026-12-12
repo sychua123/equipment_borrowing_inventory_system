@@ -249,18 +249,14 @@ class TicketWorkflowTest extends TestCase
         $this->assertSame(2, $this->owner->ticketNotifications()->count());
     }
 
-    public function test_admin_can_close_many_resolved_tickets(): void
+    public function test_admin_cannot_bulk_close_tickets(): void
     {
-        $first = $this->newTicket('resolved');
-        $second = $this->newTicket('resolved');
+        // Only the submitter closes a ticket (or the 7-day auto-close), never the Admin in bulk
+        $resolved = $this->newTicket('resolved');
 
-        $this->bulk($this->admin, 'close', [$first->id, $second->id, $this->ticket->id])
-            ->assertSessionHas('success', "2 ticket(s) closed: #{$first->id}, #{$second->id}.");
+        $this->bulk($this->admin, 'close', [$resolved->id])->assertSessionHasErrors('action', null, 'bulk');
 
-        $this->assertSame('closed', $first->fresh()->status);
-        $this->assertNotNull($first->fresh()->closed_at);
-        $this->assertSame('closed', $second->fresh()->status);
-        $this->assertSame('open', $this->ticket->fresh()->status);
+        $this->assertSame('resolved', $resolved->fresh()->status);
     }
 
     public function test_student_cannot_use_bulk_action(): void
