@@ -28,8 +28,8 @@
         </div>
 
         <div class="flex items-center gap-3 mt-6">
-            <x-primary-button>{{ __('Save') }}</x-primary-button>
-            <a href="{{ route('locations.index') }}" class="text-sm text-gray-600 dark:text-gray-400 underline">{{ __('Cancel') }}</a>
+            <button type="submit" class="eq-btn eq-btn-primary">{{ __('Save') }}</button>
+            <a href="{{ route('locations.index') }}" class="eq-btn eq-btn-secondary">{{ __('Cancel') }}</a>
         </div>
     </form>
 @endsection

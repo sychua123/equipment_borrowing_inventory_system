@@ -3,13 +3,9 @@
 @section('title', 'Categories')
 
 @section('content')
-    @php
-        $input = 'mt-1 block w-full border-gray-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm';
-    @endphp
-
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-200">Equipment Categories</h2>
-        <a href="{{ route('equipment.index') }}" class="text-sm underline">Back to equipment</a>
+        <a href="{{ route('equipment.index') }}" class="eq-btn eq-btn-secondary">Back to equipment</a>
     </div>
 
     @if (session('success'))
@@ -32,12 +28,12 @@
             <x-input-error :messages="$errors->get('description')" class="mt-2" />
         </div>
         <div>
-            <x-primary-button>{{ __('Add Category') }}</x-primary-button>
+            <button type="submit" class="eq-btn eq-btn-primary">{{ __('Add Category') }}</button>
         </div>
     </form>
 
     <div class="overflow-x-auto">
-        <table class="min-w-full text-sm text-left text-gray-700 dark:text-gray-300">
+        <table class="eq-table min-w-full text-sm text-left text-gray-700 dark:text-gray-300">
             <thead class="text-xs uppercase text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
                 <tr>
                     <th class="py-2 pe-3">Name</th>
@@ -53,12 +49,12 @@
                         <td class="py-2 pe-3">{{ $category->description ?? '-' }}</td>
                         <td class="py-2 pe-3">{{ $counts[$category->id] ?? 0 }}</td>
                         <td class="py-2">
-                            <div class="flex gap-3 whitespace-nowrap">
-                                <a href="{{ route('categories.edit', $category) }}" class="underline">Edit</a>
+                            <div class="flex items-center gap-2 whitespace-nowrap">
+                                <a href="{{ route('categories.edit', $category) }}" class="eq-btn eq-btn-primary eq-btn-sm">Edit</a>
                                 <form method="POST" action="{{ route('categories.destroy', $category) }}" onsubmit="return confirm('Delete this category?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="underline text-red-600 dark:text-red-400">Delete</button>
+                                    <button type="submit" class="eq-btn eq-btn-danger eq-btn-sm">Delete</button>
                                 </form>
                             </div>
                         </td>
