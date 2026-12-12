@@ -155,7 +155,7 @@ class FineManagementService
                 return $fine;
             }
 
-            return Fine::create([
+            $fine = Fine::create([
                 'borrowing_item_id' => $item->id,
                 'fine_type' => 'lost',
                 'fine_description' =>
@@ -165,6 +165,11 @@ class FineManagementService
                 'payment_status' => 'unpaid',
                 'issued_at' => now(),
             ]);
+
+            // Notify the borrower about the newly created lost equipment fine.
+            app(NotificationService::class)->fineIssued($fine);
+
+            return $fine;
         });
     }
 }

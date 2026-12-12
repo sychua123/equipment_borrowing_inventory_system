@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\EquipmentStatusController;
 use App\Http\Controllers\Api\DamageReportController;
 use App\Http\Controllers\Api\EquipmentListController;
 use App\Http\Controllers\Api\DamageRepairCompletedController;
+use App\Http\Controllers\Api\StripeWebhookController;
 use App\Http\Controllers\Api\Module1ApiController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,7 +30,7 @@ Route::middleware(['throttle:60,1', 'module.key'])->group(function () {
     Route::post('/m2/damage-repair-completed', [DamageRepairCompletedController::class, 'store'])
         ->name('api.m2.damage-repair-completed');
 
-    // Module 1 APIs (统一挂载 module.key 鉴权，避免重复覆盖)
+    // Module 1 APIs
     Route::get('/m1/equipment', [EquipmentListController::class, 'index'])
         ->name('api.m1.equipment.index');
     Route::get('/m1/equipment/{id}', [Module1ApiController::class, 'show'])
@@ -44,3 +45,8 @@ Route::middleware(['throttle:60,1', 'module.key'])->group(function () {
     Route::post('/m3/damage-reports', [DamageReportController::class, 'store'])
         ->name('api.m3.damage-reports.store');
 });
+
+// Stripe Webhook: Receive payment events from Stripe
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])
+    ->middleware('throttle:120,1')
+    ->name('stripe.webhook');

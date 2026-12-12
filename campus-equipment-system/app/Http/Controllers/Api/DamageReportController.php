@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -130,13 +131,51 @@ class DamageReportController extends Controller
                 'message' => 'Damage report created successfully.',
             ]);
 
-        } catch (Throwable $exception) {
-            Log::error('Module 3 damage report creation failed.', [
-                'requestID' => $requestId,
-                'exception' => $exception->getMessage(),
-            ]);
+        
+            } catch (QueryException $exception) {
+                // Handle concurrent duplicate damage report requests.
+                $isDuplicateBorrowingItem = (
+                    $exception->errorInfo[1] ?? null
+                ) === 1062
+                    && str_contains(
+                        $exception->getMessage(),
+                        'uq_damage_reports_borrowing_item'
+                    );
 
-            return Ifa::error($requestId);
-        }
+                if ($isDuplicateBorrowingItem) {
+                    $existingReport = DamageReport::query()
+                        ->where(
+                            'borrowing_item_id',
+                            $request->input('data.borrowingItemID')
+                        )
+                        ->first();
+
+                    if ($existingReport) {
+                        return Ifa::success($requestId, [
+                            'reportID' => $existingReport->public_id,
+                            'equipmentID' => $existingReport->equipment_id,
+                            'borrowingItemID' => $existingReport->borrowing_item_id,
+                            'incidentType' => $existingReport->incident_type,
+                            'status' => $existingReport->status,
+                            'message' => 'An existing damage report was returned.',
+                        ]);
+                    }
+                }
+
+                Log::error('Module 3 damage report database error.', [
+                    'requestID' => $requestId,
+                    'exception' => $exception->getMessage(),
+                ]);
+
+                return Ifa::error($requestId);
+
+            } catch (Throwable $exception) {
+                Log::error('Module 3 damage report creation failed.', [
+                    'requestID' => $requestId,
+                    'exception' => $exception->getMessage(),
+                ]);
+
+                return Ifa::error($requestId);
+            }
     }
 }

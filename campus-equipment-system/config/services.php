@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    'stripe' => [
+        'key' => env('STRIPE_KEY'),
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
     'module4' => [
         'url' => env('MODULE4_API_URL', 'http://127.0.0.1:8002'),
     ],

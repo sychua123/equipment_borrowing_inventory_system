@@ -3,11 +3,18 @@
 @section('title', $equipment->equipment_name)
 
 @section('content')
+    @php
+        // Extract previous list query parameters (page, filters, sort) to return to the exact list position
+        $listState = request()->only(['search', 'status', 'category_id', 'sort', 'direction', 'page']);
+    @endphp
+
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h2 class="text-xl font-semibold text-gray-800 dark:text-gray-200">{{ $equipment->equipment_name }}</h2>
-        <div class="flex gap-4 text-sm">
-            <a href="{{ route('equipment.edit', $equipment) }}" class="underline">Edit</a>
-            <a href="{{ route('equipment.index') }}" class="underline">Back to list</a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('equipment.edit', array_merge(['equipment' => $equipment], $listState)) }}"
+                class="eq-btn eq-btn-primary">Edit</a>
+            <a href="{{ route('equipment.index', $listState) }}"
+                class="eq-btn eq-btn-secondary">Back to list</a>
         </div>
     </div>
 

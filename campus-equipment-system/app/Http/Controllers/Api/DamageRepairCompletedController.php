@@ -78,7 +78,8 @@ class DamageRepairCompletedController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($data['borrowingItemID']);
 
-                // Find the damage report belonging to this borrowing item.
+                // Find and lock the damage report belonging
+                // to this borrowing item.
                 $damageReport = DamageReport::query()
                     ->where('id', $data['damageReportID'])
                     ->where(
@@ -115,11 +116,45 @@ class DamageRepairCompletedController extends Controller
                     );
                 }
 
-                // Save the repair cost as the damage assessment amount.
-                $damageReport->assessment_amount = $data['repairCost'];
-                $damageReport->status = 'assessed';
-                $damageReport->assessed_at = now();
-                $damageReport->save();
+                $incomingRepairCost = round(
+                    (float) $data['repairCost'],
+                    2
+                );
+
+                /*
+                 * Check whether a repair cost has already been finalized.
+                 */
+                if ($damageReport->assessment_amount !== null) {
+
+                    $existingRepairCost = round(
+                        (float) $damageReport->assessment_amount,
+                        2
+                    );
+
+                    // Reject a different repair cost.
+                    if ($existingRepairCost !== $incomingRepairCost) {
+                        return [
+                            'conflict' => true,
+                            'existingRepairCost' => $existingRepairCost,
+                            'incomingRepairCost' => $incomingRepairCost,
+                        ];
+                    }
+
+                    /*
+                     * Same repair cost:
+                     * Treat this as a repeated callback.
+                     *
+                     * Do not overwrite the assessment amount,
+                     * assessed_at, or damage report status.
+                     */
+                } else {
+
+                    // First completed repair: finalize the cost.
+                    $damageReport->assessment_amount = $incomingRepairCost;
+                    $damageReport->status = 'assessed';
+                    $damageReport->assessed_at = now();
+                    $damageReport->save();
+                }
 
                 // Reuse Module 2's existing fine calculation service.
                 $fine = $fineManagementService->updateDamageFine(
@@ -127,6 +162,7 @@ class DamageRepairCompletedController extends Controller
                 );
 
                 return [
+                    'conflict' => false,
                     'borrowingItemID' => $borrowingItem->id,
                     'damageReportID' => $damageReport->id,
                     'fineID' => $fine?->public_id,
@@ -139,6 +175,19 @@ class DamageRepairCompletedController extends Controller
                         : 'Repair cost is zero. No damage fine was generated.',
                 ];
             });
+
+            // Return HTTP 409 when someone attempts to change
+            // an already finalized repair cost.
+            if ($result['conflict']) {
+                return Ifa::fail(
+                    $requestId,
+                    'The repair cost has already been finalized. '
+                    . 'The existing repair cost is RM'
+                    . number_format($result['existingRepairCost'], 2)
+                    . '. A different repair cost cannot be submitted.',
+                    409
+                );
+            }
 
             return Ifa::success($requestId, $result);
 
