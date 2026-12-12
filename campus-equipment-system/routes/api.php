@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\EquipmentStatusController;
 use App\Http\Controllers\Api\DamageReportController;
 use App\Http\Controllers\Api\EquipmentListController;
 use App\Http\Controllers\Api\DamageRepairCompletedController;
+use App\Http\Controllers\Api\Module1ApiController;
 use Illuminate\Support\Facades\Route;
 
 // throttle:60,1 = at most 60 calls per minute; module.key = the caller must send the shared X-API-KEY
@@ -25,24 +26,21 @@ Route::middleware(['throttle:60,1', 'module.key'])->group(function () {
         ->name('api.m2.overdue-records');
     
     // Module 2 API: Receive completed repair costs from Module 3
-    Route::post('/m2/damage-repair-completed',[DamageRepairCompletedController::class, 'store'])
+    Route::post('/m2/damage-repair-completed', [DamageRepairCompletedController::class, 'store'])
         ->name('api.m2.damage-repair-completed');
 
-    // Module 1 API: Update equipment status when Module 2 issues equipment
-    Route::patch(
-        '/m1/equipment/{equipmentId}/status',
-        [EquipmentStatusController::class, 'update']
-    )->name('api.m1.equipment.update-status');
-
-    // Module 1 API: Retrieve equipment records for Module 2
-    Route::get(
-        '/m1/equipment',
-        [EquipmentListController::class, 'index']
-    )->name('api.m1.equipment.index');
+    // Module 1 APIs (统一挂载 module.key 鉴权，避免重复覆盖)
+    Route::get('/m1/equipment', [EquipmentListController::class, 'index'])
+        ->name('api.m1.equipment.index');
+    Route::get('/m1/equipment/{id}', [Module1ApiController::class, 'show'])
+        ->whereNumber('id')
+        ->name('api.m1.equipment.show');
+    Route::get('/m1/stock-summary', [Module1ApiController::class, 'stockSummary'])
+        ->name('api.m1.stock-summary');
+    Route::patch('/m1/equipment/{equipmentId}/status', [EquipmentStatusController::class, 'update'])
+        ->name('api.m1.equipment.update-status');
 
     // Module 3 API: receive damage reports from Module 2
-    Route::post(
-        '/m3/damage-reports',
-        [DamageReportController::class, 'store']
-    )->name('api.m3.damage-reports.store');
+    Route::post('/m3/damage-reports', [DamageReportController::class, 'store'])
+        ->name('api.m3.damage-reports.store');
 });
