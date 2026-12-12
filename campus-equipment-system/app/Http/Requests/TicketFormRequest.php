@@ -28,8 +28,10 @@ abstract class TicketFormRequest extends FormRequest
             'description' => ['required', 'string', 'max:2000'],
             'category' => ['required', Rule::in(Ticket::CATEGORIES)],
             'priority' => ['required', Rule::in(Ticket::PRIORITIES)],
-            // A Fault ticket must be linked to an equipment item
-            'equipment_id' => ['nullable', 'required_if:category,Fault', 'integer', Rule::in($this->allowedEquipmentIds())],
+            // A Fault ticket must be linked to an equipment item. The item must be offered by Module 1
+            // AND exist in the equipment table (the tickets foreign key), so a missing row gives a
+            // friendly message instead of a database error.
+            'equipment_id' => ['nullable', 'required_if:category,Fault', 'integer', Rule::in($this->allowedEquipmentIds()), 'exists:equipment,id'],
             // Photos: JPG/PNG only, at most 2 MB each
             'photos' => ['nullable', 'array', 'max:'.config('module4.max_photos')],
             'photos.*' => ['file', 'mimes:jpg,jpeg,png', 'max:'.config('module4.max_photo_kb')],
@@ -55,6 +57,7 @@ abstract class TicketFormRequest extends FormRequest
         return [
             'equipment_id.required_if' => 'Please choose the equipment that has the fault.',
             'equipment_id.in' => 'Please choose an equipment item from the list.',
+            'equipment_id.exists' => 'This equipment item is not in the equipment records yet. Please choose another item.',
             'photos.*.mimes' => 'Photos must be JPG or PNG files.',
             'photos.*.max' => 'Each photo must be 2 MB or smaller.',
         ];

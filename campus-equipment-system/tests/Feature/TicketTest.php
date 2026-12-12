@@ -88,6 +88,21 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('tickets', count($ids));
     }
 
+    // An item Module 1 lists but that has no row in the equipment table (an old seed) must
+    // give a validation message, not a foreign key error (SQLSTATE 1452) and a 500 page.
+    public function test_listed_equipment_missing_from_the_table_gives_a_friendly_error(): void
+    {
+        \Illuminate\Support\Facades\DB::table('equipment')->where('id', 1)->delete();
+
+        $this->actingAs(User::factory()->create())
+            ->from('/tickets/create')
+            ->post('/tickets', $this->validTicket(['equipment_id' => 1]))
+            ->assertRedirect('/tickets/create')
+            ->assertSessionHasErrors(['equipment_id' => 'This equipment item is not in the equipment records yet. Please choose another item.']);
+
+        $this->assertDatabaseCount('tickets', 0);
+    }
+
     // Module 1's real API sends the database value ("retired"), not "Retired".
     // Retired equipment must still be hidden from the dropdown and marked on old tickets.
     public function test_lowercase_status_from_module1_api_is_understood(): void
