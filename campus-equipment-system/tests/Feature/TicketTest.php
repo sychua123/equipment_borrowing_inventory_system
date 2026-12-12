@@ -437,4 +437,14 @@ class TicketTest extends TestCase
             ->assertSee('class="filters" data-auto-apply', false)
             ->assertSee("form[data-auto-apply]", false);
     }
+
+    public function test_withdraw_button_asks_for_confirmation_first(): void
+    {
+        $owner = User::factory()->create();
+        $ticket = $this->createTicket($owner);
+
+        $this->actingAs($owner)->get("/tickets/{$ticket->id}")->assertOk()
+            ->assertSee('Withdraw ticket')
+            ->assertSee('Withdraw this ticket? It will be closed and cannot be reopened.');
+    }
 }

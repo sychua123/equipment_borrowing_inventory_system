@@ -54,7 +54,9 @@
       <a class="button" href="{{ route('tickets.edit', $ticket) }}">Edit ticket</a>
     @endcan
     @foreach ($actions as $action)
-      <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="inline">
+      {{-- Withdrawing closes the ticket for good, so ask first --}}
+      <form method="POST" action="{{ route('tickets.status', $ticket) }}" class="inline"
+        @if ($action === 'withdraw') onsubmit="return confirm('Withdraw this ticket? It will be closed and cannot be reopened.')" @endif>
         @csrf
         <input type="hidden" name="action" value="{{ $action }}">
         <button type="submit">{{ $actionLabels[$action] }}</button>
