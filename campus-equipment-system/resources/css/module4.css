@@ -64,6 +64,8 @@
 .m4 .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin: 16px 0; }
 .m4 .filters label { margin: 0; flex: 1 1 150px; font-size: 14px; }
 .m4 .inline { display: inline-block; margin: 0 8px 8px 0; }
+.m4 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+.m4 .actions .inline { margin: 0; }
 .m4 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 16px 0; }
 .m4 .card { border: 1px solid var(--m4-line); border-radius: 8px; padding: 12px 14px; }
 .m4 .card b { display: block; font-size: 26px; }

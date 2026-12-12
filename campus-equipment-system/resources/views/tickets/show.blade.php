@@ -49,7 +49,7 @@
   @endif
 
   {{-- Buttons: only the actions the current state allows AND this user may do --}}
-  <p>
+  <div class="actions">
     @can('update', $ticket)
       <a class="button" href="{{ route('tickets.edit', $ticket) }}">Edit ticket</a>
     @endcan
@@ -60,7 +60,7 @@
         <button type="submit">{{ $actionLabels[$action] }}</button>
       </form>
     @endforeach
-  </p>
+  </div>
 
   <h2>Replies</h2>
 
