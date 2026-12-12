@@ -301,7 +301,20 @@ class TicketTest extends TestCase
     {
         $this->actingAs(User::factory()->create())->get('/tickets/create')
             ->assertSee('data-max-kb="'.config('module4.max_photo_kb').'"', false)
-            ->assertSee('data-max-count="'.config('module4.max_photos').'"', false);
+            ->assertSee('data-max-count="'.config('module4.max_photos').'"', false)
+            ->assertSee('data-used="0"', false);
+    }
+
+    public function test_reply_photo_picker_knows_how_many_slots_are_already_used(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+        $this->actingAs($user)->post('/tickets', $this->validTicket(['photos' => [$this->photo(), $this->photo()]]));
+        $ticket = Ticket::first();
+
+        // 2 photos are on the ticket, so the reply picker may add only 1 more
+        $this->actingAs($user)->get("/tickets/{$ticket->id}")
+            ->assertSee('data-used="2"', false);
     }
 
     // ---------- Edit ----------

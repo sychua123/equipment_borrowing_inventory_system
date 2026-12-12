@@ -40,29 +40,100 @@
     // 1) Messages from the server
     @json($toasts).forEach((t) => window.m4Toast(t.text, t.type));
 
-    // 2) Check photos as soon as they are picked, so the user knows before sending the form
-    document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('input[type=file][data-max-kb]').forEach((input) => {
-      input.addEventListener('change', () => {
-        const maxKb = Number(input.dataset.maxKb);
-        const maxCount = Number(input.dataset.maxCount);
-        const problems = [];
+    // 2) Photo picker: each pick ADDS photos (it does not replace the earlier ones),
+    //    every photo gets a preview with an × to take it out, and the 3-photo limit
+    //    counts photos already on the ticket too. The server checks everything again.
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('input[type=file][data-max-kb]').forEach(setUpPicker);
+    });
 
-        if (input.files.length > maxCount) {
-          problems.push('You can add at most ' + maxCount + ' photos.');
-        }
+    function setUpPicker(input) {
+      const form = input.form;
+      const maxKb = Number(input.dataset.maxKb);
+      const maxCount = Number(input.dataset.maxCount);
+      const label = input.closest('label');
+      let picked = []; // the photos chosen so far
+
+      // The previews sit outside the <label>, so clicking × does not open the file window
+      const list = document.createElement('div');
+      list.className = 'm4-picked';
+      const counter = document.createElement('p');
+      counter.className = 'hint';
+      (label || input).after(list, counter);
+
+      // Photos already on the ticket that will stay (edit page: unticked "Remove" boxes)
+      function usedSlots() {
+        const removed = form.querySelectorAll('input[name="remove_photos[]"]:checked').length;
+        return Number(input.dataset.used || 0) - removed;
+      }
+
+      function freeSlots() {
+        return maxCount - usedSlots() - picked.length;
+      }
+
+      // Put the chosen photos back into the real input, so they are sent with the form
+      function sync() {
+        const files = new DataTransfer();
+        picked.forEach((file) => files.items.add(file));
+        input.files = files.files;
+        draw();
+      }
+
+      function draw() {
+        list.replaceChildren(...picked.map((file, index) => {
+          const item = document.createElement('div');
+          item.className = 'm4-picked-item';
+
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(file);
+          img.alt = file.name;
+          img.onload = () => URL.revokeObjectURL(img.src);
+
+          const name = document.createElement('small');
+          name.textContent = file.name;
+
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = '×';
+          remove.setAttribute('aria-label', 'Remove ' + file.name);
+          remove.addEventListener('click', () => {
+            picked.splice(index, 1);
+            sync();
+          });
+
+          item.append(img, remove, name);
+          return item;
+        }));
+        counter.textContent = (usedSlots() + picked.length) + ' of ' + maxCount + ' photo slots used.';
+      }
+
+      input.addEventListener('change', () => {
         for (const file of input.files) {
           if (!/\.(jpe?g|png)$/i.test(file.name)) {
-            problems.push('"' + file.name + '" is not a JPG or PNG photo.');
+            window.m4Toast('"' + file.name + '" is not a JPG or PNG photo.');
           } else if (file.size > maxKb * 1024) {
-            problems.push('"' + file.name + '" is ' + (file.size / 1048576).toFixed(1) + ' MB. Each photo must be 2 MB or smaller.');
+            window.m4Toast('"' + file.name + '" is ' + (file.size / 1048576).toFixed(1) + ' MB. Each photo must be 2 MB or smaller.');
+          } else if (freeSlots() <= 0) {
+            window.m4Toast('A ticket can have at most ' + maxCount + ' photos. Remove one with × before adding "' + file.name + '".');
+          } else {
+            picked.push(file);
           }
         }
-
-        if (problems.length > 0) {
-          problems.forEach((text) => window.m4Toast(text));
-          input.value = ''; // remove the wrong files so they are not sent
-        }
+        sync();
       });
-    }));
+
+      // Edit page: ticking "Remove" on a current photo frees a slot
+      form.querySelectorAll('input[name="remove_photos[]"]').forEach((box) => {
+        box.addEventListener('change', () => {
+          if (freeSlots() < 0) {
+            box.checked = !box.checked;
+            window.m4Toast('Take out one new photo with × first, so the ticket stays at ' + maxCount + ' photos or fewer.');
+          }
+          draw();
+        });
+      });
+
+      draw();
+    }
   })();
 </script>
