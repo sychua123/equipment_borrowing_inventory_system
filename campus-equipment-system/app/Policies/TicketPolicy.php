@@ -28,6 +28,12 @@ class TicketPolicy
         return $this->view($user, $ticket) && $ticket->state()->canReply();
     }
 
+    // Only an Admin may change many tickets at once from the ticket list
+    public function bulkUpdate(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
     // ----- Status actions (same names as the methods in TicketState) -----
 
     public function start(User $user, Ticket $ticket): bool

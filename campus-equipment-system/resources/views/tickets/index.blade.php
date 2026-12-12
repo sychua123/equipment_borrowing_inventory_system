@@ -3,7 +3,13 @@
 @section('title', 'Tickets')
 
 @section('content')
-  <h1>{{ auth()->user()->isAdmin() ? 'All Tickets' : 'My Tickets' }}</h1>
+  @php($isAdmin = auth()->user()->isAdmin())
+  <h1>{{ $isAdmin ? 'All Tickets' : 'My Tickets' }}</h1>
+
+  @include('tickets._flash')
+  @foreach ($errors->bulk->all() as $message)
+    <p class="error" role="alert">{{ $message }}</p>
+  @endforeach
 
   @if ($errors->any())
     <p class="error">Some filter values were not valid, so all tickets are shown.</p>
@@ -49,34 +55,51 @@
     <a href="{{ route('tickets.index') }}">Clear</a>
   </form>
 
+  {{-- Admin bulk action: tick tickets, then Start or Close them all at once --}}
+  @if ($isAdmin)
+    <form method="POST" action="{{ route('tickets.bulk-status') }}" id="bulk-form" class="filters">
+      @csrf
+      <span class="hint">With the ticked tickets:</span>
+      <button type="submit" name="action" value="start">Start selected</button>
+      <button type="submit" name="action" value="close">Close selected</button>
+      <span class="hint">Start works on Open tickets, Close works on Resolved tickets. Others are skipped.</span>
+    </form>
+  @endif
+
   <div class="table-wrap">
     <table>
       <thead>
         <tr>
+          @if ($isAdmin)
+            <th><input type="checkbox" id="bulk-all" aria-label="Tick all tickets on this page"></th>
+          @endif
           <th>#</th>
           <th>Title</th>
           <th>Category</th>
           <th>Equipment</th>
           <th>Priority</th>
           <th>Status</th>
-          @if (auth()->user()->isAdmin()) <th>Submitted by</th> @endif
+          @if ($isAdmin) <th>Submitted by</th> @endif
           <th>Submitted</th>
         </tr>
       </thead>
       <tbody>
         @forelse ($tickets as $ticket)
           <tr>
+            @if ($isAdmin)
+              <td><input type="checkbox" name="ticket_ids[]" value="{{ $ticket->id }}" form="bulk-form" class="bulk-item" aria-label="Tick ticket #{{ $ticket->id }}"></td>
+            @endif
             <td>{{ $ticket->id }}</td>
             <td><a href="{{ route('tickets.show', $ticket) }}">{{ $ticket->subject }}</a></td>
             <td>{{ $ticket->category }}</td>
             <td>{{ $ticket->equipment_id ? $equipment->label($ticket->equipment_id) : '-' }}</td>
             <td>{{ \App\Models\Ticket::label($ticket->priority) }}</td>
             <td><span class="badge">{{ \App\Models\Ticket::label($ticket->status) }}</span></td>
-            @if (auth()->user()->isAdmin()) <td>{{ $ticket->user->name }}</td> @endif
+            @if ($isAdmin) <td>{{ $ticket->user->name }}</td> @endif
             <td>{{ $ticket->created_at->format('d M Y, H:i') }}</td>
           </tr>
         @empty
-          <tr><td colspan="8">No tickets found. <a href="{{ route('tickets.create') }}">Submit a ticket.</a></td></tr>
+          <tr><td colspan="9">No tickets found. <a href="{{ route('tickets.create') }}">Submit a ticket.</a></td></tr>
         @endforelse
       </tbody>
     </table>
@@ -87,4 +110,13 @@
     @if ($tickets->previousPageUrl()) <a href="{{ $tickets->previousPageUrl() }}">← Previous page</a> @endif
     @if ($tickets->hasMorePages()) <a href="{{ $tickets->nextPageUrl() }}">Next page →</a> @endif
   </p>
+
+  @if ($isAdmin)
+    {{-- The "tick all" box ticks or unticks every ticket on this page --}}
+    <script>
+      document.getElementById('bulk-all').addEventListener('change', function () {
+        document.querySelectorAll('.bulk-item').forEach((box) => { box.checked = this.checked; });
+      });
+    </script>
+  @endif
 @endsection

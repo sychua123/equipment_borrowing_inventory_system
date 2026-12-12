@@ -16,6 +16,7 @@
 @section('content')
   <p><a href="{{ route('tickets.index') }}">← Back to tickets</a></p>
   <h1>Ticket #{{ $ticket->id }}: {{ $ticket->subject }}</h1>
+  @include('tickets._flash')
 
   <dl>
     <dt>Status</dt>       <dd><span class="badge">{{ \App\Models\Ticket::label($ticket->status) }}</span></dd>

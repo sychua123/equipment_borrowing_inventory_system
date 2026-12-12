@@ -39,4 +39,62 @@ class TicketStatusController extends Controller
 
         return redirect()->route('tickets.show', $ticket)->with('success', 'The ticket is now '.Ticket::label($ticket->status).'.');
     }
+
+    // The actions an Admin may run on many tickets at once from the ticket list
+    private const BULK_ACTIONS = ['start', 'close'];
+
+    // Most tickets one bulk request may change
+    private const BULK_LIMIT = 50;
+
+    /**
+     * Admin bulk action: Start (Open -> In Progress) or Close (Resolved -> Closed) the ticked tickets.
+     * Each ticket still goes through its own state object, so a ticket whose status does not allow
+     * the action is skipped and left unchanged. Closing here works like the 7-day auto-close,
+     * done early by the Admin, so only Resolved tickets can be closed this way.
+     */
+    public function bulk(Request $request, NotificationService $notifications): RedirectResponse
+    {
+        Gate::authorize('bulkUpdate', Ticket::class);
+
+        $data = $request->validateWithBag('bulk', [
+            'action' => ['required', Rule::in(self::BULK_ACTIONS)],
+            'ticket_ids' => ['required', 'array', 'max:'.self::BULK_LIMIT],
+            'ticket_ids.*' => ['integer', 'distinct'],
+        ], [
+            'ticket_ids.required' => 'Tick at least one ticket first.',
+            'ticket_ids.max' => 'You can change at most '.self::BULK_LIMIT.' tickets at once.',
+        ]);
+
+        $action = $data['action'];
+        $tickets = Ticket::query()->whereIn('id', $data['ticket_ids'])->orderBy('id')->get();
+        $changed = [];
+        $skipped = [];
+
+        foreach ($tickets as $ticket) {
+            // Same State Pattern call as a single change; the state refuses a wrong step
+            try {
+                $ticket->state()->{$action}($ticket);
+            } catch (InvalidTicketTransition) {
+                $skipped[] = '#'.$ticket->id.' ('.Ticket::label($ticket->status).')';
+                continue;
+            }
+
+            $notifications->statusChanged($ticket, $request->user());
+            $changed[] = '#'.$ticket->id;
+        }
+
+        $redirect = redirect()->back(fallback: route('tickets.index'));
+
+        if ($changed !== []) {
+            $verb = $action === 'start' ? 'started' : 'closed';
+            $redirect->with('success', count($changed).' ticket(s) '.$verb.': '.implode(', ', $changed).'.');
+        }
+
+        if ($skipped !== []) {
+            $rule = $action === 'start' ? 'only Open tickets can be started' : 'only Resolved tickets can be closed';
+            $redirect->with('error', count($skipped).' ticket(s) skipped because '.$rule.': '.implode(', ', $skipped).'.');
+        }
+
+        return $redirect;
+    }
 }
