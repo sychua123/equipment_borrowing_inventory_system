@@ -424,4 +424,17 @@ class TicketTest extends TestCase
 
         $this->assertDatabaseCount('ticket_attachments', 3);
     }
+
+    public function test_ticket_and_report_filters_apply_by_themselves(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->get('/tickets')->assertOk()
+            ->assertSee('class="filters" data-auto-apply', false)
+            ->assertSee("form[data-auto-apply]", false);
+
+        $this->actingAs($admin)->get('/reports/tickets')->assertOk()
+            ->assertSee('class="filters" data-auto-apply', false)
+            ->assertSee("form[data-auto-apply]", false);
+    }
 }

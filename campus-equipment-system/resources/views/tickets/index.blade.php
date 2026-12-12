@@ -13,7 +13,7 @@
   @endif
 
   {{-- Filters use GET, so the choices stay in the URL --}}
-  <form method="GET" action="{{ route('tickets.index') }}" class="filters">
+  <form method="GET" action="{{ route('tickets.index') }}" class="filters" data-auto-apply>
     <label>Search
       <input name="q" maxlength="100" value="{{ $filters['q'] ?? '' }}" placeholder="Title or description">
     </label>
@@ -116,4 +116,5 @@
       });
     </script>
   @endif
+  @include('tickets._auto_apply')
 @endsection

@@ -16,7 +16,7 @@
     <p class="error">{{ $message }}</p>
   @endforeach
 
-  <form method="GET" action="{{ route('reports.show', $type) }}" class="filters">
+  <form method="GET" action="{{ route('reports.show', $type) }}" class="filters" data-auto-apply>
     <label>Period
       <select name="preset">
         @foreach (\App\Reports\ReportFilter::PRESETS as $value => $label)
@@ -102,4 +102,5 @@
       </table>
     </div>
   @endforeach
+  @include('tickets._auto_apply')
 @endsection
