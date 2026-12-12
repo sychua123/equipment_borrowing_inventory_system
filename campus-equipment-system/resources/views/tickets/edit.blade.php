@@ -5,6 +5,7 @@
 @section('content')
   <p><a href="{{ route('tickets.show', $ticket) }}">← Back to the ticket</a></p>
   <h1>Edit Ticket #{{ $ticket->id }}</h1>
+  @include('tickets._toast')
 
   <form method="POST" action="{{ route('tickets.update', $ticket) }}" enctype="multipart/form-data">
     @csrf

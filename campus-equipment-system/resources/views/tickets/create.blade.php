@@ -4,6 +4,7 @@
 
 @section('content')
   <h1>Submit a Ticket</h1>
+  @include('tickets._toast')
 
   {{-- enctype is needed so the photos are sent with the form --}}
   <form method="POST" action="{{ route('tickets.store') }}" enctype="multipart/form-data">

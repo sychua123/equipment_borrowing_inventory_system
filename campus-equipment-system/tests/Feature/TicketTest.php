@@ -279,6 +279,31 @@ class TicketTest extends TestCase
         $this->assertDatabaseCount('tickets', 0);
     }
 
+    public function test_every_photo_error_is_shown_as_a_toast(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/tickets/create')
+            ->followingRedirects()
+            ->post('/tickets', $this->validTicket(['photos' => [
+                UploadedFile::fake()->create('note.txt', 5, 'text/plain'),
+                UploadedFile::fake()->create('big.jpg', 3000, 'image/jpeg'),
+            ]]))
+            ->assertSee('id="m4-toasts"', false)
+            // Both messages are passed to the toast script, not only the first one
+            ->assertSee('Photos must be JPG or PNG files.')
+            ->assertSee('Each photo must be 2 MB or smaller.');
+    }
+
+    public function test_photo_inputs_carry_the_limits_for_the_instant_check(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/tickets/create')
+            ->assertSee('data-max-kb="'.config('module4.max_photo_kb').'"', false)
+            ->assertSee('data-max-count="'.config('module4.max_photos').'"', false);
+    }
+
     // ---------- Edit ----------
 
     public function test_owner_can_edit_an_open_ticket_and_swap_photos(): void

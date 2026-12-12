@@ -16,7 +16,7 @@
 @section('content')
   <p><a href="{{ route('tickets.index') }}">← Back to tickets</a></p>
   <h1>Ticket #{{ $ticket->id }}: {{ $ticket->subject }}</h1>
-  @include('tickets._flash')
+  @include('tickets._toast')
 
   <dl>
     <dt>Status</dt>       <dd><span class="badge">{{ \App\Models\Ticket::label($ticket->status) }}</span></dd>
@@ -90,10 +90,10 @@
         @error('body') <small class="error">{{ $message }}</small> @enderror
       </label>
       <label>Photos (optional)
-        <input type="file" name="photos[]" accept=".jpg,.jpeg,.png" multiple>
+        <input type="file" name="photos[]" accept=".jpg,.jpeg,.png" multiple data-max-kb="{{ config('module4.max_photo_kb') }}" data-max-count="{{ config('module4.max_photos') }}">
         <small class="hint">JPG or PNG, up to 2 MB each, at most {{ config('module4.max_photos') }} photos.</small>
         @error('photos') <small class="error">{{ $message }}</small> @enderror
-        @error('photos.*') <small class="error">{{ $message }}</small> @enderror
+        @foreach (array_unique(\Illuminate\Support\Arr::flatten($errors->get('photos.*'))) as $message) <small class="error">{{ $message }}</small> @endforeach
       </label>
       <button type="submit">Send reply</button>
       <small class="hint">A reply cannot be changed after it is sent.</small>

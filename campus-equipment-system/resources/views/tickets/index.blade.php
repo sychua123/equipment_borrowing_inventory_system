@@ -6,10 +6,7 @@
   @php($isAdmin = auth()->user()->isAdmin())
   <h1>{{ $isAdmin ? 'All Tickets' : 'My Tickets' }}</h1>
 
-  @include('tickets._flash')
-  @foreach ($errors->bulk->all() as $message)
-    <p class="error" role="alert">{{ $message }}</p>
-  @endforeach
+  @include('tickets._toast')
 
   @if ($errors->any())
     <p class="error">Some filter values were not valid, so all tickets are shown.</p>
