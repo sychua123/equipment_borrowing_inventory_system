@@ -12,7 +12,8 @@ use Throwable;
 class MaintenanceService
 {
     public function __construct(
-        private EquipmentStatusApiClient $equipmentStatusApiClient
+        private EquipmentStatusApiClient $equipmentStatusApiClient,
+        private Module2DamageFineClient $module2DamageFineClient
     ) {
     }
 
@@ -72,7 +73,10 @@ class MaintenanceService
             $performedBy
         );
 
-        // Step 3: Resolve the linked damage report
+        // Step 3: Synchronize the repair cost with Module 2.
+        $this->synchronizeDamageFine($record);
+
+        // Step 4: Resolve the linked damage report
         // when corrective maintenance is completed successfully.
         $this->resolveDamageReport($record);
 
@@ -93,6 +97,96 @@ class MaintenanceService
                 ? 'Equipment maintenance completed successfully.'
                 : 'Equipment cannot be repaired and has been retired.'
         );
+    }
+
+    
+    /**
+     * Send completed corrective maintenance repair costs to Module 2.
+     *
+     * Tracks synchronization status independently from Module 1.
+     */
+    private function synchronizeDamageFine(
+        MaintenanceRecord $maintenanceRecord
+    ): void {
+
+        if (
+            $maintenanceRecord->maintenance_type !== 'corrective'
+            || ! $maintenanceRecord->damage_report_id
+        ) {
+            return;
+        }
+
+        $maintenanceRecord->loadMissing([
+            'damageReport',
+            'repairRecords',
+        ]);
+
+        $damageReport = $maintenanceRecord->damageReport;
+
+        // Manually created damage reports are not linked to borrowing.
+        if (
+            ! $damageReport
+            || ! $damageReport->borrowing_item_id
+        ) {
+            return;
+        }
+
+        // Calculate the total repair cost.
+        $repairCost = (float) $maintenanceRecord->repairRecords
+            ->sum('repair_cost');
+
+        $repairOutcome = match ($maintenanceRecord->status) {
+            'repaired' => 'successful',
+            'cannot_repair' => 'unsuccessful',
+            default => throw new InvalidArgumentException(
+                'Invalid corrective maintenance outcome.'
+            ),
+        };
+
+        // Mark synchronization as pending.
+        $record = DB::transaction(function () use ($maintenanceRecord) {
+            $record = MaintenanceRecord::query()
+                ->lockForUpdate()
+                ->findOrFail($maintenanceRecord->id);
+
+            $record->damage_fine_sync_status = 'pending';
+            $record->damage_fine_sync_error = null;
+            $record->damage_fine_synced_at = null;
+            $record->save();
+
+            return $record;
+        });
+
+        try {
+            // Send repair information to Module 2.
+            $this->module2DamageFineClient->notifyRepairCompleted(
+                (int) $damageReport->borrowing_item_id,
+                (int) $damageReport->id,
+                $repairCost,
+                $repairOutcome
+            );
+
+            // Mark synchronization as successful.
+            $record->damage_fine_sync_status = 'synchronized';
+            $record->damage_fine_sync_error = null;
+            $record->damage_fine_synced_at = now();
+            $record->save();
+
+        } catch (Throwable $exception) {
+
+            // Record the failure without interrupting Module 1 synchronization.
+            $record->damage_fine_sync_status = 'failed';
+            $record->damage_fine_sync_error = substr(
+                $exception->getMessage(),
+                0,
+                5000
+            );
+            $record->damage_fine_synced_at = null;
+            $record->save();
+
+            // Do not throw here.
+            // Module 1 equipment synchronization must still continue.
+        }
     }
 
     /**
@@ -198,6 +292,69 @@ class MaintenanceService
                 $exception
             );
         }
+    }
+
+
+    /**
+     * Retry damage fine synchronization with Module 2.
+     *
+     * This does not execute corrective maintenance again.
+     */
+    public function retryDamageFineSync(
+        MaintenanceRecord $maintenanceRecord
+    ): MaintenanceRecord {
+
+        $record = $maintenanceRecord->fresh();
+
+        if (! $record) {
+            throw new InvalidArgumentException(
+                'Maintenance record could not be found.'
+            );
+        }
+
+        // Only completed corrective maintenance can synchronize a damage fine.
+        if (
+            $record->maintenance_type !== 'corrective'
+            || ! in_array($record->status, [
+                'repaired',
+                'cannot_repair',
+            ], true)
+        ) {
+            throw new InvalidArgumentException(
+                'Only completed corrective maintenance can synchronize a damage fine.'
+            );
+        }
+
+        // Retrieve the latest damage report and repair records.
+        $record->load([
+            'damageReport',
+            'repairRecords',
+        ]);
+
+        if (
+            ! $record->damageReport
+            || ! $record->damageReport->borrowing_item_id
+        ) {
+            throw new InvalidArgumentException(
+                'This maintenance record is not linked to a borrowing request.'
+            );
+        }
+
+        // Retry the existing synchronization workflow.
+        $this->synchronizeDamageFine($record);
+
+        $record->refresh();
+
+        // Report the failure to the Admin if the retry fails again.
+        if ($record->damage_fine_sync_status === 'failed') {
+            throw new RuntimeException(
+                'Damage fine synchronization failed. '
+                . ($record->damage_fine_sync_error
+                    ?? 'Please try again later.')
+            );
+        }
+
+        return $record;
     }
 
     /**

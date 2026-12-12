@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\BorrowingItem;
 use Illuminate\Console\Command;
 use App\Services\NotificationService;
+use App\Services\FineManagementService;
 use Illuminate\Support\Facades\DB;
 
 class MarkOverdueBorrowingItems extends Command
@@ -13,24 +14,29 @@ class MarkOverdueBorrowingItems extends Command
 
     protected $description = 'Automatically mark issued borrowing items as overdue when their expected return date has passed';
 
-    public function handle(NotificationService $notificationService): int
+    public function handle(
+        NotificationService $notificationService,
+        FineManagementService $fineManagementService
+    ): int
     {
         $updatedCount = 0;
 
         BorrowingItem::query()
-            ->where('status', 'issued')
+            ->whereIn('status', ['issued', 'overdue'])
             ->whereNull('actual_return_date')
             ->whereDate('expected_return_date', '<', today())
             ->orderBy('id')
             ->chunkById(100, function ($items) use (
                 &$updatedCount,
-                $notificationService
+                $notificationService,
+                $fineManagementService
             ) {
                 foreach ($items as $item) {
                     DB::transaction(function () use (
                         $item,
                         &$updatedCount,
-                        $notificationService
+                        $notificationService,
+                        $fineManagementService
                     ) {
                         $lockedItem = BorrowingItem::whereKey($item->id)
                             ->lockForUpdate()
@@ -39,7 +45,7 @@ class MarkOverdueBorrowingItems extends Command
                         // Recheck the conditions after acquiring the lock.
                         if (
                             !$lockedItem ||
-                            $lockedItem->status !== 'issued' ||
+                            !in_array($lockedItem->status, ['issued', 'overdue']) ||
                             $lockedItem->actual_return_date !== null ||
                             !$lockedItem->expected_return_date ||
                             $lockedItem->expected_return_date->toDateString() >= today()->toDateString()
@@ -49,17 +55,23 @@ class MarkOverdueBorrowingItems extends Command
 
                         $oldStatus = $lockedItem->status;
 
-                        $lockedItem->status = 'overdue';
-                        $lockedItem->saveOrFail();
+                        // Only change status and send status notification
+                        // when the item is newly overdue.
+                        if ($oldStatus === 'issued') {
+                            $lockedItem->status = 'overdue';
+                            $lockedItem->saveOrFail();
 
-                        // Notify the borrower about the overdue equipment.
-                        $notificationService->borrowingItemStatusChanged(
-                            $lockedItem,
-                            $oldStatus,
-                            $lockedItem->status
-                        );
+                            $notificationService->borrowingItemStatusChanged(
+                                $lockedItem,
+                                $oldStatus,
+                                $lockedItem->status
+                            );
 
-                        $updatedCount++;
+                            $updatedCount++;
+                        }
+
+                        // Recalculate the overdue fine every time the command runs.
+                        $fineManagementService->updateOverdueFine($lockedItem);
                     });
                 }
             });

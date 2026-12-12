@@ -345,4 +345,49 @@ class MaintenanceRecordController extends Controller
                 'Equipment status successfully synchronized with Module 1.'
             );
     }
+
+
+    /**
+     * Retry damage fine synchronization with Module 2.
+     *
+     * This does not execute corrective maintenance again.
+     */
+    public function retryDamageFineSync(
+        MaintenanceRecord $maintenanceRecord,
+        MaintenanceService $maintenanceService
+    ) {
+        if (!in_array(
+            $maintenanceRecord->damage_fine_sync_status,
+            ['failed', 'pending'],
+            true
+        )) {
+            return back()->with(
+                'error',
+                'This maintenance record does not require damage fine synchronization retry.'
+            );
+        }
+
+        try {
+            $maintenanceService->retryDamageFineSync(
+                $maintenanceRecord
+            );
+
+        } catch (InvalidArgumentException $exception) {
+            return back()->with('error', $exception->getMessage());
+
+        } catch (RuntimeException $exception) {
+            return back()->with(
+                'error',
+                'Damage fine synchronization with Module 2 failed again. '
+                . $exception->getMessage()
+            );
+        }
+
+        return redirect()
+            ->route('maintenance-records.show', $maintenanceRecord)
+            ->with(
+                'success',
+                'Damage fine successfully synchronized with Module 2.'
+            );
+    }
 }

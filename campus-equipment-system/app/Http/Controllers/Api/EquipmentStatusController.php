@@ -55,7 +55,10 @@ class EquipmentStatusController extends Controller
             $previousStatus = $currentEquipment->status;
 
             // Avoid unnecessary updates and duplicate observer notifications.
-            if ($previousStatus === $newStatus) {
+            if (
+                    $previousStatus === $newStatus
+                    && $newStatus !== 'borrowed'
+                ) {
                 return Ifa::success($requestId, [
                     'equipmentID' => $currentEquipment->id,
                     'assetTag' => $currentEquipment->asset_tag,

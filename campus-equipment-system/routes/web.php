@@ -148,6 +148,12 @@ Route::middleware('auth')->group(function () {
             [MaintenanceRecordController::class, 'retrySync']
         )->name('maintenance-records.retry-sync');
 
+        // Retry Module 2 damage fine synchronization
+        Route::post(
+            '/maintenance-records/{maintenanceRecord}/retry-damage-fine-sync',
+            [MaintenanceRecordController::class, 'retryDamageFineSync']
+        )->name('maintenance-records.retry-damage-fine-sync');
+
         // Module 3: Maintenance Schedule Management
         Route::get(
             '/maintenance-schedules/upcoming',

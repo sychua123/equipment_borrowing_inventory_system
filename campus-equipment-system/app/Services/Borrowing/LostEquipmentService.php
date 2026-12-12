@@ -123,24 +123,42 @@ class LostEquipmentService
                 $item->status
             );
 
-            // Check whether other items are still outstanding.
-            $hasOutstandingItems = BorrowingItem::query()
+            // Check the statuses of all items in this borrowing request.
+            $items = BorrowingItem::query()
                 ->where('borrowing_request_id', $borrowingRequest->id)
-                ->whereIn('status', ['approved', 'issued', 'overdue'])
-                ->exists();
+                ->get(['status']);
 
-            // Check whether any item has been physically returned.
-            $hasReturnedItems = BorrowingItem::query()
-                ->where('borrowing_request_id', $borrowingRequest->id)
-                ->where('status', 'returned')
-                ->exists();
+            $hasOutstandingItems = $items->contains(
+                fn ($borrowingItem) => in_array(
+                    $borrowingItem->status,
+                    ['pending', 'approved', 'issued', 'overdue'],
+                    true
+                )
+            );
 
-            // A lost item is resolved administratively, but it is not
-            // counted as a physically returned item.
-            if ($hasReturnedItems || ! $hasOutstandingItems) {
+            $hasReturnedItems = $items->contains(
+                fn ($borrowingItem) => $borrowingItem->status === 'returned'
+            );
+
+            $hasLostItems = $items->contains(
+                fn ($borrowingItem) => $borrowingItem->status === 'lost'
+            );
+
+            // Determine the overall borrowing request status.
+            if (! $hasOutstandingItems) {
+                if ($hasLostItems) {
+                    // All items have been resolved, but at least one was lost.
+                    $borrowingRequest->status = 'lost';
+                } elseif ($hasReturnedItems) {
+                    // All items have been physically returned.
+                    $borrowingRequest->status = 'returned';
+                }
+            } elseif ($hasReturnedItems) {
+                // Some items have been returned while others remain outstanding.
                 $borrowingRequest->status = 'partially_returned';
-                $borrowingRequest->saveOrFail();
             }
+
+            $borrowingRequest->saveOrFail();
 
             return $item->fresh([
                 'equipment',

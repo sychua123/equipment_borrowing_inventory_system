@@ -91,22 +91,27 @@ class FineManagementService
                 }
 
                 $fine->fine_amount = $fineAmount;
-                $fine->fine_description = 'Damage fine based on Module 3 assessment.';
+                $fine->fine_description = 'Damage fine based on Module 3 repair cost.';
                 $fine->assessment_status = 'assessed';
                 $fine->save();
 
                 return $fine;
             }
 
-            return Fine::create([
+            $fine = Fine::create([
                 'borrowing_item_id' => $item->id,
                 'fine_type' => 'damage',
-                'fine_description' => 'Damage fine based on Module 3 assessment.',
+                'fine_description' => 'Damage fine based on Module 3 repair cost.',
                 'fine_amount' => $fineAmount,
                 'assessment_status' => 'assessed',
                 'payment_status' => 'unpaid',
                 'issued_at' => now(),
             ]);
+
+            // Notify the borrower about the newly created damage fine.
+            app(NotificationService::class)->fineIssued($fine);
+
+            return $fine;
         });
     }
 
