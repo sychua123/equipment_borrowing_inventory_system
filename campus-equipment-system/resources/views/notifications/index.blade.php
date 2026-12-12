@@ -14,6 +14,8 @@
     </div>
   </div>
 
+  @include('tickets._toast')
+
   <div class="table-wrap">
     <table>
       <thead>

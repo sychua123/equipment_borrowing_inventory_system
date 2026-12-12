@@ -188,6 +188,11 @@ class TicketWorkflowTest extends TestCase
 
         $this->actingAs($this->owner)->post('/notifications/read-all');
         $this->assertSame(0, $this->owner->ticketNotifications()->where('is_read', false)->count());
+
+        // The result message is shown on the notification page
+        $this->followingRedirects()->actingAs($this->owner)
+            ->post('/notifications/read-all')
+            ->assertSee('All notifications were marked as read.');
     }
 
     // ---------- Auto-close ----------
