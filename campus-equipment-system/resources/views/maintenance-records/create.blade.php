@@ -29,6 +29,7 @@
 
         @csrf
 
+        {{-- Equipment --}}
         <div>
             <label for="equipment_id" class="mb-2 block text-sm font-semibold text-gray-700">
                 Equipment
@@ -53,6 +54,7 @@
             @enderror
         </div>
 
+        {{-- Maintenance Type --}}
         <div>
             <label for="maintenance_type" class="mb-2 block text-sm font-semibold text-gray-700">
                 Maintenance Type
@@ -63,9 +65,11 @@
                     required
                     class="w-full rounded-lg border-gray-300">
                 <option value="">Select maintenance type</option>
+
                 <option value="preventive" @selected(old('maintenance_type') === 'preventive')>
                     Preventive Maintenance
                 </option>
+
                 <option value="corrective" @selected(old('maintenance_type') === 'corrective')>
                     Corrective Maintenance
                 </option>
@@ -76,6 +80,7 @@
             @enderror
         </div>
 
+        {{-- Maintenance Schedule --}}
         <div id="schedule-section">
             <label for="maintenance_schedule_id"
                    class="mb-2 block text-sm font-semibold text-gray-700">
@@ -85,7 +90,7 @@
             <select id="maintenance_schedule_id"
                     name="maintenance_schedule_id"
                     class="w-full rounded-lg border-gray-300">
-                <option value="">Select active schedule</option>
+                <option value="">No active schedule</option>
 
                 @foreach ($maintenanceSchedules as $schedule)
                     <option value="{{ $schedule->id }}"
@@ -112,6 +117,7 @@
             @endif
         </div>
 
+        {{-- Related Damage Report --}}
         <div id="damage-report-section">
             <label for="damage_report_id"
                    class="mb-2 block text-sm font-semibold text-gray-700">
@@ -121,21 +127,23 @@
             <select id="damage_report_id"
                     name="damage_report_id"
                     class="w-full rounded-lg border-gray-300">
+
                 <option value="">No related damage report</option>
 
                 @foreach ($damageReports as $report)
                     <option value="{{ $report->id }}"
                             data-equipment="{{ $report->equipment_id }}"
                         @selected(old('damage_report_id') == $report->id)>
-                        #{{ $report->id }}
+                        {{ $report->public_id ?? '#' . $report->id }}
                         - {{ $report->equipment?->equipment_name }}
                         - {{ ucfirst(str_replace('_', ' ', $report->incident_type)) }}
                     </option>
                 @endforeach
+
             </select>
 
-            <p class="mt-1 text-xs text-gray-500">
-                Only damage reports involving damaged equipment are available.
+            <p id="damage-report-help" class="mt-1 text-xs text-gray-500">
+                Select equipment first to view its related damage reports.
             </p>
 
             @error('damage_report_id')
@@ -143,6 +151,7 @@
             @enderror
         </div>
 
+        {{-- Maintenance Description --}}
         <div>
             <label for="maintenance_description"
                    class="mb-2 block text-sm font-semibold text-gray-700">
@@ -162,6 +171,7 @@
             @enderror
         </div>
 
+        {{-- Scheduled Date --}}
         <div>
             <label for="scheduled_date"
                    class="mb-2 block text-sm font-semibold text-gray-700">
@@ -179,6 +189,7 @@
             @enderror
         </div>
 
+        {{-- Buttons --}}
         <div class="flex flex-wrap justify-end gap-3 pt-4">
             <a href="{{ route('maintenance-records.index') }}"
                class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
@@ -195,19 +206,162 @@
 </div>
 
 <script>
+
 document.addEventListener('DOMContentLoaded', function () {
+
+    const equipmentSelect = document.getElementById('equipment_id');
     const typeSelect = document.getElementById('maintenance_type');
+
     const scheduleSection = document.getElementById('schedule-section');
     const damageReportSection = document.getElementById('damage-report-section');
 
-    function updateSections() {
-        const isPreventive = typeSelect.value === 'preventive';
+    const scheduleSelect = document.getElementById('maintenance_schedule_id');
+    const scheduleHelp = scheduleSection.querySelector('p');
 
-        scheduleSection.style.display = isPreventive ? 'block' : 'none';
-        damageReportSection.style.display = isPreventive ? 'none' : 'block';
+    const damageReportSelect = document.getElementById('damage_report_id');
+    const damageReportHelp = document.getElementById('damage-report-help');
+
+    const scheduleOptions = Array.from(
+        scheduleSelect.querySelectorAll('option[data-equipment]')
+    );
+
+    const damageReportOptions = Array.from(
+        damageReportSelect.querySelectorAll('option[data-equipment]')
+    );
+
+    /**
+     * Filter maintenance schedules according to selected equipment.
+     */
+    function filterSchedules() {
+
+        const selectedEquipment = equipmentSelect.value;
+        let matchingSchedules = 0;
+
+        scheduleOptions.forEach(function (option) {
+
+            const matchesEquipment =
+                selectedEquipment !== '' &&
+                option.dataset.equipment === selectedEquipment;
+
+            option.hidden = !matchesEquipment;
+            option.disabled = !matchesEquipment;
+
+            if (matchesEquipment) {
+                matchingSchedules++;
+            }
+        });
+
+        const selectedOption = scheduleSelect.selectedOptions[0];
+
+        if (
+            selectedOption &&
+            selectedOption.dataset.equipment &&
+            selectedOption.dataset.equipment !== selectedEquipment
+        ) {
+            scheduleSelect.value = '';
+        }
+
+        if (selectedEquipment === '') {
+
+            scheduleHelp.textContent =
+                'Select equipment first to view its available maintenance schedules.';
+
+            scheduleSelect.value = '';
+
+        } else if (matchingSchedules === 0) {
+
+            scheduleHelp.textContent =
+                'No active maintenance schedules are available for the selected equipment.';
+
+            scheduleSelect.value = '';
+
+        } else {
+
+            scheduleHelp.textContent =
+                'Only active maintenance schedules belonging to the selected equipment are displayed.';
+        }
     }
 
+    /**
+     * Filter damage reports according to selected equipment.
+     */
+    function filterDamageReports() {
+
+        const selectedEquipment = equipmentSelect.value;
+        let matchingReports = 0;
+
+        damageReportOptions.forEach(function (option) {
+
+            const matchesEquipment =
+                selectedEquipment !== '' &&
+                option.dataset.equipment === selectedEquipment;
+
+            option.hidden = !matchesEquipment;
+            option.disabled = !matchesEquipment;
+
+            if (matchesEquipment) {
+                matchingReports++;
+            }
+        });
+
+        const selectedOption = damageReportSelect.selectedOptions[0];
+
+        if (
+            selectedOption &&
+            selectedOption.dataset.equipment &&
+            selectedOption.dataset.equipment !== selectedEquipment
+        ) {
+            damageReportSelect.value = '';
+        }
+
+        if (selectedEquipment === '') {
+
+            damageReportHelp.textContent =
+                'Select equipment first to view its related damage reports.';
+
+            damageReportSelect.value = '';
+
+        } else if (matchingReports === 0) {
+
+            damageReportHelp.textContent =
+                'No damage reports are available for the selected equipment.';
+
+            damageReportSelect.value = '';
+
+        } else {
+
+            damageReportHelp.textContent =
+                'Only damage reports belonging to the selected equipment are displayed.';
+        }
+    }
+
+    /**
+     * Show the appropriate maintenance sections.
+     */
+    function updateSections() {
+
+        const isPreventive = typeSelect.value === 'preventive';
+        const isCorrective = typeSelect.value === 'corrective';
+
+        scheduleSection.style.display =
+            isPreventive ? 'block' : 'none';
+
+        damageReportSection.style.display =
+            isCorrective ? 'block' : 'none';
+    }
+
+    // Update both dropdowns whenever equipment changes.
+    equipmentSelect.addEventListener('change', function () {
+        filterSchedules();
+        filterDamageReports();
+    });
+
+    // Update sections whenever maintenance type changes.
     typeSelect.addEventListener('change', updateSections);
+
+    // Initialize when the page loads.
+    filterSchedules();
+    filterDamageReports();
     updateSections();
 });
 </script>

@@ -9,6 +9,7 @@ use App\Models\MaintenanceSchedule;
 use App\Services\Maintenance\MaintenanceService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
@@ -39,17 +40,28 @@ class MaintenanceRecordController extends Controller
      */
     public function create()
     {
-        $equipment = Equipment::orderBy('equipment_name')
+        // Only available equipment can be selected.
+        $equipment = Equipment::query()
+            ->where('status', 'available')
+            ->orderBy('equipment_name')
             ->get(['id', 'asset_tag', 'equipment_name']);
 
+        // Only show damage reports belonging to available equipment.
         $damageReports = DamageReport::with('equipment')
             ->whereIn('incident_type', ['minor_damage', 'major_damage'])
             ->whereNotIn('status', ['closed'])
+            ->whereHas('equipment', function ($query) {
+                $query->where('status', 'available');
+            })
             ->orderByDesc('report_date')
             ->get();
 
+        // Only show active schedules belonging to available equipment.
         $maintenanceSchedules = MaintenanceSchedule::with('equipment')
             ->where('status', 'active')
+            ->whereHas('equipment', function ($query) {
+                $query->where('status', 'available');
+            })
             ->orderBy('next_maintenance_date')
             ->get();
 
@@ -66,7 +78,12 @@ class MaintenanceRecordController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'equipment_id' => ['required', 'integer', 'exists:equipment,id'],
+            'equipment_id' => [
+                'required',
+                'integer',
+                Rule::exists('equipment', 'id')
+                    ->where('status', 'available'),
+            ],
             'maintenance_type' => [
                 'required',
                 'in:preventive,corrective',
@@ -90,6 +107,9 @@ class MaintenanceRecordController extends Controller
                 'nullable',
                 'date',
             ],
+        ], [
+            'equipment_id.exists' =>
+                'Only available equipment can be selected.',
         ]);
 
         if ($validated['maintenance_type'] === 'preventive') {
@@ -100,17 +120,18 @@ class MaintenanceRecordController extends Controller
                 ]);
             }
 
-            $schedule = MaintenanceSchedule::where(
-                'id',
-                $validated['maintenance_schedule_id']
-            )
+            $schedule = MaintenanceSchedule::query()
+                ->where('id', $validated['maintenance_schedule_id'])
                 ->where('status', 'active')
+                ->whereHas('equipment', function ($query) {
+                    $query->where('status', 'available');
+                })
                 ->first();
 
             if (!$schedule) {
                 throw ValidationException::withMessages([
                     'maintenance_schedule_id' =>
-                        'The selected maintenance schedule is not active.',
+                        'The selected maintenance schedule is not active or its equipment is not available.',
                 ]);
             }
 
@@ -126,9 +147,8 @@ class MaintenanceRecordController extends Controller
         }
 
         if (!empty($validated['damage_report_id'])) {
-            $damageReport = DamageReport::findOrFail(
-                $validated['damage_report_id']
-            );
+            $damageReport = DamageReport::with('equipment')
+                ->findOrFail($validated['damage_report_id']);
 
             if (
                 (int) $damageReport->equipment_id
@@ -144,6 +164,16 @@ class MaintenanceRecordController extends Controller
                 throw ValidationException::withMessages([
                     'damage_report_id' =>
                         'Lost equipment cannot be assigned to a repair process.',
+                ]);
+            }
+
+            if (
+                !$damageReport->equipment
+                || $damageReport->equipment->status !== 'available'
+            ) {
+                throw ValidationException::withMessages([
+                    'damage_report_id' =>
+                        'The equipment linked to this damage report is not available.',
                 ]);
             }
         }
@@ -345,7 +375,6 @@ class MaintenanceRecordController extends Controller
                 'Equipment status successfully synchronized with Module 1.'
             );
     }
-
 
     /**
      * Retry damage fine synchronization with Module 2.

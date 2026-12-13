@@ -7,6 +7,7 @@ use App\Models\Equipment;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -33,6 +34,7 @@ class DamageReportController extends Controller
     public function create(): View
     {
         $equipment = Equipment::query()
+            ->where('status', 'available')
             ->orderBy('equipment_name')
             ->get(['id', 'asset_tag', 'equipment_name']);
 
@@ -48,7 +50,8 @@ class DamageReportController extends Controller
             'equipment_id' => [
                 'required',
                 'integer',
-                'exists:equipment,id',
+                Rule::exists('equipment', 'id')
+                    ->where('status', 'available'),
             ],
             'incident_type' => [
                 'required',
@@ -65,12 +68,14 @@ class DamageReportController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:5120',
             ],
+        ], [
+            'equipment_id.exists' =>
+                'Only available equipment can be selected.',
         ]);
 
         $evidencePath = null;
 
         try {
-            // Store the uploaded image in Laravel public storage.
             if ($request->hasFile('evidence')) {
                 $evidencePath = $request->file('evidence')
                     ->store('damage-reports', 'public');
@@ -91,7 +96,6 @@ class DamageReportController extends Controller
                 ->with('success', 'Damage report created successfully.');
 
         } catch (Throwable $exception) {
-            // Remove the uploaded image if saving the report fails.
             if ($evidencePath !== null) {
                 Storage::disk('public')->delete($evidencePath);
             }
@@ -108,7 +112,6 @@ class DamageReportController extends Controller
         DamageReport $damageReport
     ): RedirectResponse {
 
-        // Prevent replacing an existing evidence image.
         if ($damageReport->evidence_url) {
             return redirect()
                 ->route('damage-reports.show', $damageReport)
@@ -127,11 +130,9 @@ class DamageReportController extends Controller
         $evidencePath = null;
 
         try {
-            // Save the new evidence image.
             $evidencePath = $request->file('evidence')
                 ->store('damage-reports', 'public');
 
-            // Update the existing damage report.
             $damageReport->evidence_url = $evidencePath;
             $damageReport->save();
 
@@ -140,7 +141,6 @@ class DamageReportController extends Controller
                 ->with('success', 'Evidence image uploaded successfully.');
 
         } catch (Throwable $exception) {
-            // Remove the uploaded image if updating the report fails.
             if ($evidencePath !== null) {
                 Storage::disk('public')->delete($evidencePath);
             }

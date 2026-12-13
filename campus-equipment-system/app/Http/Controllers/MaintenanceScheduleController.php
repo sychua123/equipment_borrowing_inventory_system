@@ -67,7 +67,9 @@ class MaintenanceScheduleController extends Controller
      */
     public function create()
     {
-        $equipment = Equipment::orderBy('equipment_name')
+        $equipment = Equipment::query()
+            ->where('status', 'available')
+            ->orderBy('equipment_name')
             ->get(['id', 'asset_tag', 'equipment_name']);
 
         return view('maintenance-schedules.create', compact('equipment'));
@@ -82,7 +84,8 @@ class MaintenanceScheduleController extends Controller
             'equipment_id' => [
                 'required',
                 'integer',
-                'exists:equipment,id',
+                Rule::exists('equipment', 'id')
+                    ->where('status', 'available'),
             ],
             'schedule_name' => [
                 'required',
@@ -108,6 +111,9 @@ class MaintenanceScheduleController extends Controller
                 'required',
                 'date',
             ],
+        ], [
+            'equipment_id.exists' =>
+                'Only available equipment can be selected.',
         ]);
 
         $schedule = MaintenanceSchedule::create([
@@ -149,7 +155,9 @@ class MaintenanceScheduleController extends Controller
      */
     public function edit(MaintenanceSchedule $maintenanceSchedule)
     {
-        $equipment = Equipment::orderBy('equipment_name')
+        $equipment = Equipment::query()
+            ->where('status', 'available')
+            ->orderBy('equipment_name')
             ->get(['id', 'asset_tag', 'equipment_name']);
 
         return view('maintenance-schedules.edit', compact(
@@ -169,7 +177,8 @@ class MaintenanceScheduleController extends Controller
             'equipment_id' => [
                 'required',
                 'integer',
-                'exists:equipment,id',
+                Rule::exists('equipment', 'id')
+                    ->where('status', 'available'),
             ],
             'schedule_name' => [
                 'required',
@@ -195,6 +204,9 @@ class MaintenanceScheduleController extends Controller
                 'required',
                 'date',
             ],
+        ], [
+            'equipment_id.exists' =>
+                'Only available equipment can be selected.',
         ]);
 
         $maintenanceSchedule->update($validated);
