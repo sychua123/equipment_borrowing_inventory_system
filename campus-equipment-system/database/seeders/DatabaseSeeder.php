@@ -2,92 +2,43 @@
 
 namespace Database\Seeders;
 
-use App\Models\Notification;
-use App\Models\Ticket;
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
+
+// Module 2
+use Database\Seeders\Module2\BorrowingRequestSeeder;
+use Database\Seeders\Module2\BorrowingItemSeeder;
+use Database\Seeders\Module2\FineSeeder;
+
+// Module 3
+use Database\Seeders\Module3\DamageReportSeeder;
+use Database\Seeders\Module3\MaintenanceScheduleSeeder;
+use Database\Seeders\Module3\MaintenanceRecordSeeder;
+use Database\Seeders\Module3\RepairRecordSeeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // Seed standard system accounts and real equipment catalog first
         $this->call([
+            // Shared accounts and equipment
             UserSeeder::class,
             EquipmentSeeder::class,
+
+            // Module 4
+            Module4Seeder::class,
+
+            // Module 2 - Borrowing
+            BorrowingRequestSeeder::class,
+            BorrowingItemSeeder::class,
+
+            // Module 3 - Maintenance and Damage
+            DamageReportSeeder::class,
+            MaintenanceScheduleSeeder::class,
+            MaintenanceRecordSeeder::class,
+            RepairRecordSeeder::class,
+
+            // Module 2 - Fines (after Module 3 assessments)
+            FineSeeder::class,
         ]);
-
-        $student = User::where('email', 'student@example.com')->firstOrFail();
-        $staff = User::where('email', 'staff@example.com')->firstOrFail();
-        $admin = User::where('email', 'admin@example.com')->firstOrFail();
-
-        // Module 4 sample tickets pointing to matching equipment IDs (#4 Laptop, #7/#9 Projector, #11 Camera)
-        $samples = [
-            [$student, 'Fault', 'high', 7, 'Projector shows no image', 'The projector powers on but the screen stays blank, even after changing the HDMI cable.', 'open', 1, null],
-            [$student, 'Usage Problem', 'low', null, 'How do I extend my borrowing period?', 'I need the camera for two more days for my assignment shooting.', 'in_progress', 3, null],
-            [$staff, 'General Feedback', 'medium', null, 'Please add more HDMI adapters', 'Lab 3 often runs out of USB-C to HDMI adapters during presentation weeks.', 'open', 2, null],
-            [$staff, 'Fault', 'high', 4, 'Laptop does not charge', 'The charging light stays off with two different chargers.', 'in_progress', 5, null],
-            [$student, 'Fault', 'medium', 7, 'Projector remote is missing', 'The remote control was not in the bag when I collected the projector.', 'resolved', 6, 2],
-            [$student, 'Fault', 'medium', 11, 'Camera battery drains quickly', 'A full battery lasts only about 20 minutes.', 'resolved', 12, 9],
-            [$staff, 'Usage Problem', 'low', null, 'Cannot find the oscilloscope manual', 'Is there a PDF manual for the digital oscilloscope?', 'closed', 10, 8],
-            [$student, 'Fault', 'low', 9, 'Old projector has a dim lamp', 'The picture is hard to see even in a dark room.', 'closed', 13, 11],
-            [$staff, 'General Feedback', 'low', null, 'Borrowing counter opening hours', 'Could the counter open until 6 pm on Fridays?', 'open', 0, null],
-        ];
-
-        foreach ($samples as [$owner, $category, $priority, $equipmentId, $title, $description, $status, $submittedDaysAgo, $resolvedDaysAgo]) {
-            $ticket = new Ticket([
-                'category' => $category,
-                'priority' => $priority,
-                'equipment_id' => $equipmentId,
-                'subject' => $title,
-                'description' => $description,
-            ]);
-            $ticket->user_id = $owner->id;
-            $ticket->status = $status;
-            $ticket->created_at = Carbon::now()->subDays($submittedDaysAgo);
-            $ticket->resolved_at = $resolvedDaysAgo === null ? null : Carbon::now()->subDays($resolvedDaysAgo);
-            $ticket->closed_at = $status === 'closed' ? Carbon::now()->subDays($resolvedDaysAgo - 1) : null;
-            $ticket->save();
-
-            if ($status !== 'open') {
-                $this->reply($ticket, $admin, 'Thank you for the report. We are looking into it.', $submittedDaysAgo);
-            }
-            if ($resolvedDaysAgo !== null) {
-                $this->reply($ticket, $admin, 'This has been handled. Please confirm that the problem is solved.', $resolvedDaysAgo);
-                Notification::create([
-                    'user_id' => $owner->id,
-                    'ticket_id' => $ticket->id,
-                    'title' => 'Status changed',
-                    'message' => "Your ticket #{$ticket->id} was changed to Resolved",
-                    'notification_type' => 'status_changed',
-                    'is_read' => false,
-                ]);
-            }
-            if ($status === 'open') {
-                Notification::create([
-                    'user_id' => $admin->id,
-                    'ticket_id' => $ticket->id,
-                    'title' => 'New ticket',
-                    'message' => "New ticket #{$ticket->id}: {$ticket->subject}",
-                    'notification_type' => 'new_ticket',
-                    'is_read' => false,
-                ]);
-            }
-        }
-    }
-
-    private function reply(Ticket $ticket, User $writer, string $message, int $daysAgo): void
-    {
-        $reply = $ticket->replies()->make(['message' => $message]);
-        $reply->user_id = $writer->id;
-        $reply->created_at = Carbon::now()->subDays($daysAgo);
-        $reply->save();
     }
 }
