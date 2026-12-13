@@ -36,18 +36,20 @@ class EquipmentStatusService
         ?int $changedBy = null,
         ?string $remarks = null
     ): Equipment {
-        $newStatus = match ($returnCondition) {
-            'good' => 'available',
-            'minor_damage', 'major_damage' => 'under_maintenance',
-            default => throw new DomainException(
+        if (!in_array($returnCondition, [
+            'good',
+            'minor_damage',
+            'major_damage',
+        ], true)) {
+            throw new DomainException(
                 'Invalid return condition.'
-            ),
-        };
+            );
+        }
 
         return $this->changeEquipmentStatus(
             $equipmentId,
             'borrowed',
-            $newStatus,
+            'available',
             $changedBy,
             $remarks,
             'Equipment cannot be returned because it is not currently borrowed.'
