@@ -6,6 +6,7 @@ use App\Http\Requests\StoreBorrowingRequestRequest;
 use App\Models\BorrowingRequest;
 use App\Services\Borrowing\BorrowableEquipmentService;
 use App\Services\Borrowing\BorrowingRequestService;
+use App\Models\BorrowingItem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -116,5 +117,44 @@ class BorrowingRequestController extends Controller
             'direction' => $direction,
             'perPage' => $perPage,
         ]);
+    }
+
+    /**
+     * Cancel the authenticated user's borrowing request.
+     */
+    public function cancel(BorrowingRequest $borrowing): RedirectResponse
+    {
+        $this->borrowingService->cancelRequest(
+            $borrowing,
+            request()->user()
+        );
+
+        return redirect()
+            ->route('borrowings.index')
+            ->with(
+                'success',
+                'Your borrowing request has been cancelled successfully.'
+            );
+    }
+
+    /**
+     * Cancel one equipment item in a borrowing request.
+     */
+    public function cancelItem(
+        BorrowingRequest $borrowing,
+        BorrowingItem $item
+    ): RedirectResponse {
+        $this->borrowingService->cancelItem(
+            $borrowing,
+            $item,
+            request()->user()
+        );
+
+        return redirect()
+            ->route('borrowings.index')
+            ->with(
+                'success',
+                'The selected equipment item has been cancelled successfully.'
+            );
     }
 }

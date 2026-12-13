@@ -1154,3 +1154,16 @@
     background: #e0e7ff;
     color: #4338ca;
 }
+
+/* Admin Borrowing - Apply Filters Button */
+.admin-borrowing-filters .admin-filter-button {
+    background-color: #2563eb !important;
+    color: #ffffff !important;
+    border: 1px solid #2563eb !important;
+}
+
+.admin-borrowing-filters .admin-filter-button:hover {
+    background-color: #1d4ed8 !important;
+    color: #ffffff !important;
+    border-color: #1d4ed8 !important;
+}

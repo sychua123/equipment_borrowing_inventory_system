@@ -80,78 +80,116 @@
             </span>
         </div>
 
-        {{-- Search and Filter --}}
-        <form
-            method="GET"
-            action="{{ route('admin.borrowings.index') }}"
-            class="admin-borrowing-filters"
-        >
+        
+    {{-- Search and Filter --}}
+    <form
+        method="GET"
+        action="{{ route('admin.borrowings.index') }}"
+        class="admin-borrowing-filters !flex !flex-col md:!flex-row md:!items-center md:!flex-nowrap gap-3"
+    >
 
-            <div class="admin-search-wrapper" style="position: relative;">
-                <input
-                    type="text"
-                    name="search"
-                    value="{{ $search }}"
-                    placeholder="Search request ID, borrower or equipment..."
-                    class="admin-search-input"
-                    style="padding-left: 14px; padding-right: 46px;"
-                >
+        {{-- Search Bar --}}
+        <div class="admin-search-wrapper relative !flex-1 !w-full md:!w-auto min-w-0">
 
-                <span
-                    class="admin-search-icon"
-                    aria-hidden="true"
-                    style="position: absolute; right: 15px; left: auto; top: 50%; transform: translateY(-50%); pointer-events: none;"
-                >⌕</span>
-            </div>
+            <input
+                type="text"
+                name="search"
+                value="{{ $search }}"
+                placeholder="Search request ID, borrower or equipment..."
+                class="admin-search-input !w-full !pr-10 !pl-4"
+            >
+
+            <span
+                class="admin-search-icon"
+                aria-hidden="true"
+                style="position:absolute; right:15px; left:auto; top:50%; transform:translateY(-50%); pointer-events:none;"
+            >
+                ⌕
+            </span>
+
+        </div>
+
+        {{-- Status Dropdown --}}
+        <div class="relative !w-full md:!w-56 shrink-0">
 
             <select
                 name="status"
-                class="admin-status-filter"
+                class="admin-status-filter !w-full !appearance-none !pr-10"
             >
                 <option value="">All Statuses</option>
+
                 <option value="pending" @selected($selectedStatus === 'pending')>
                     Pending
                 </option>
+
                 <option value="approved" @selected($selectedStatus === 'approved')>
                     Approved
                 </option>
+
                 <option value="partially_approved" @selected($selectedStatus === 'partially_approved')>
                     Partially Approved
                 </option>
+
                 <option value="rejected" @selected($selectedStatus === 'rejected')>
                     Rejected
                 </option>
+
                 <option value="issued" @selected($selectedStatus === 'issued')>
                     Issued
                 </option>
+
                 <option value="partially_returned" @selected($selectedStatus === 'partially_returned')>
                     Partially Returned
                 </option>
+
                 <option value="returned" @selected($selectedStatus === 'returned')>
                     Returned
                 </option>
+
                 <option value="cancelled" @selected($selectedStatus === 'cancelled')>
                     Cancelled
                 </option>
+
                 <option value="lost" @selected($selectedStatus === 'lost')>
                     Lost
                 </option>
             </select>
 
-            <button type="submit" class="admin-filter-button">
-                Apply Filters
-            </button>
+            {{-- Dropdown Arrow --}}
+            <svg
+                class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500"
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <path d="m6 9 6 6 6-6"/>
+            </svg>
 
-            @if ($search || $selectedStatus)
-                <a
-                    href="{{ route('admin.borrowings.index') }}"
-                    class="admin-clear-button"
-                >
-                    Clear
-                </a>
-            @endif
+        </div>
 
-        </form>
+        {{-- Apply Filters Button --}}
+        <button type="submit" class="admin-filter-button">
+            Apply Filters
+        </button>
+
+        {{-- Clear Button --}}
+        @if ($search || $selectedStatus)
+            <a
+                href="{{ route('admin.borrowings.index') }}"
+                class="admin-clear-button shrink-0 !whitespace-nowrap"
+            >
+                Clear
+            </a>
+        @endif
+
+    </form>
 
         {{-- Validation Errors --}}
         @if ($errors->any())

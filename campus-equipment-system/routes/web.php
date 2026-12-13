@@ -76,6 +76,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/borrowings', [BorrowingRequestController::class, 'store'])
             ->name('borrowings.store');
 
+        Route::post('/borrowings/{borrowing}/cancel', [BorrowingRequestController::class, 'cancel'])
+            ->name('borrowings.cancel');
+
+        Route::post('/borrowings/{borrowing}/items/{item}/cancel',[BorrowingRequestController::class, 'cancelItem'])
+            ->name('borrowings.items.cancel');
+
         // Module 2: Borrower Fine Management
         Route::get('/my-fines', [FineController::class, 'index'])
             ->name('fines.index');

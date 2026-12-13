@@ -369,4 +369,138 @@ class BorrowingRequestService
 
         }, 3);
     }
+
+    /**
+     * Cancel a borrowing request submitted by the authenticated user.
+     *
+     * Pending, approved and partially approved requests can be cancelled.
+     * Pending and approved borrowing items will also be cancelled.
+     * Rejected items will retain their original status.
+     */
+    public function cancelRequest(
+        BorrowingRequest $borrowingRequest,
+        User $user
+    ): BorrowingRequest {
+        return DB::transaction(function () use (
+            $borrowingRequest,
+            $user
+        ) {
+            // Lock the borrowing request to prevent concurrent changes.
+            $request = BorrowingRequest::query()
+                ->whereKey($borrowingRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Ensure the request belongs to the authenticated user.
+            if ((int) $request->user_id !== (int) $user->id) {
+                abort(403, 'You are not authorized to cancel this request.');
+            }
+
+            // Only these three request statuses can be cancelled.
+            if (!in_array($request->status, [
+                'pending',
+                'approved',
+                'partially_approved',
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'cancellation' =>
+                        'This borrowing request cannot be cancelled because of its current status.',
+                ]);
+            }
+
+            // Cancel items that have not been issued.
+            // Rejected items will remain unchanged.
+            $request->borrowingItems()
+                ->whereIn('status', ['pending', 'approved'])
+                ->update([
+                    'status' => 'cancelled',
+                    'updated_at' => now(),
+                ]);
+
+            // Update the parent borrowing request.
+            $request->status = 'cancelled';
+            $request->save();
+
+            return $request->load('borrowingItems');
+        }, 3);
+    }
+
+    /**
+     * Cancel one borrowing item submitted by the authenticated user.
+     */
+    public function cancelItem(
+        BorrowingRequest $borrowingRequest,
+        BorrowingItem $borrowingItem,
+        User $user
+    ): BorrowingRequest {
+        return DB::transaction(function () use (
+            $borrowingRequest,
+            $borrowingItem,
+            $user
+        ) {
+            // Lock the parent request.
+            $request = BorrowingRequest::query()
+                ->whereKey($borrowingRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Verify ownership.
+            if ((int) $request->user_id !== (int) $user->id) {
+                abort(403, 'You are not authorized to cancel this request.');
+            }
+
+            // Only these parent request statuses allow item cancellation.
+            if (!in_array($request->status, [
+                'pending',
+                'approved',
+                'partially_approved',
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'cancellation' => 'This request does not allow individual item cancellation.',
+                ]);
+            }
+
+            // Ensure the selected item belongs to this request.
+            $item = BorrowingItem::query()
+                ->whereKey($borrowingItem->id)
+                ->where('borrowing_request_id', $request->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Only pending and approved items can be cancelled individually.
+            if (!in_array($item->status, ['pending', 'approved'], true)) {
+                throw ValidationException::withMessages([
+                    'cancellation' => 'Only pending or approved items can be cancelled.',
+                ]);
+            }
+
+            // Cancel only the selected item.
+            $item->status = 'cancelled';
+            $item->save();
+
+            // Recalculate the parent request status.
+            $statuses = $request->borrowingItems()
+                ->pluck('status');
+
+            $hasPending = $statuses->contains('pending');
+            $hasApproved = $statuses->contains('approved');
+            $hasRejected = $statuses->contains('rejected');
+
+            if ($hasPending && $hasApproved) {
+                $request->status = 'partially_approved';
+            } elseif ($hasPending) {
+                $request->status = 'pending';
+            } elseif ($hasApproved) {
+                $request->status = 'approved';
+            } elseif ($hasRejected) {
+                $request->status = 'rejected';
+            } else {
+                $request->status = 'cancelled';
+            }
+
+            $request->save();
+
+            return $request->load('borrowingItems');
+        }, 3);
+    }
 }
