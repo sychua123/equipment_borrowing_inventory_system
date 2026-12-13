@@ -135,7 +135,8 @@ class EquipmentReturnServiceTest extends TestCase
 
         $this->assertDatabaseHas('equipment', [
             'id' => $this->equipment->id,
-            'status' => 'under_maintenance',
+            'status' => 'available',
+            'equipment_condition' => 'minor_damage',
         ]);
     }
 
@@ -158,7 +159,8 @@ class EquipmentReturnServiceTest extends TestCase
 
         $this->assertDatabaseHas('equipment', [
             'id' => $this->equipment->id,
-            'status' => 'under_maintenance',
+            'status' => 'available',
+            'equipment_condition' => 'major_damage',
         ]);
     }
 

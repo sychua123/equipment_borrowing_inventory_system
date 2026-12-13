@@ -16,67 +16,105 @@ use RuntimeException;
 
 class MaintenanceRecordController extends Controller
 {
-    /**
-     * Display all maintenance records.
-     */
-    public function index()
-    {
-        $maintenanceRecords = MaintenanceRecord::with([
-            'equipment',
-            'damageReport',
-            'requestedBy',
-            'maintenanceSchedule',
-        ])
-            ->orderByDesc('created_at')
-            ->paginate(10);
+    
+/**
+ * Display all maintenance records with search, filters and sorting.
+ */
+public function index(Request $request)
+{
+    $this->authorize('viewAny', MaintenanceRecord::class);
 
-        return view('maintenance-records.index', compact(
-            'maintenanceRecords'
-        ));
+    $allowedSorts = [
+        'equipment_name',
+        'maintenance_type',
+        'scheduled_date',
+        'status',
+    ];
+
+    $sort = $request->query('sort', 'created_at');
+    $direction = $request->query('direction', 'desc');
+
+    if (!in_array($sort, array_merge($allowedSorts, ['created_at']), true)) {
+        $sort = 'created_at';
     }
 
-    /**
-     * Display the form for creating a maintenance record.
-     */
-    public function create()
-    {
-        // Only available equipment can be selected.
-        $equipment = Equipment::query()
-            ->where('status', 'available')
-            ->orderBy('equipment_name')
-            ->get(['id', 'asset_tag', 'equipment_name']);
-
-        // Only show damage reports belonging to available equipment.
-        $damageReports = DamageReport::with('equipment')
-            ->whereIn('incident_type', ['minor_damage', 'major_damage'])
-            ->whereNotIn('status', ['closed'])
-            ->whereHas('equipment', function ($query) {
-                $query->where('status', 'available');
-            })
-            ->orderByDesc('report_date')
-            ->get();
-
-        // Only show active schedules belonging to available equipment.
-        $maintenanceSchedules = MaintenanceSchedule::with('equipment')
-            ->where('status', 'active')
-            ->whereHas('equipment', function ($query) {
-                $query->where('status', 'available');
-            })
-            ->orderBy('next_maintenance_date')
-            ->get();
-
-        return view('maintenance-records.create', compact(
-            'equipment',
-            'damageReports',
-            'maintenanceSchedules'
-        ));
+    if (!in_array($direction, ['asc', 'desc'], true)) {
+        $direction = 'desc';
     }
+
+    $query = MaintenanceRecord::with([
+        'equipment',
+        'damageReport',
+        'requestedBy',
+        'maintenanceSchedule',
+    ]);
+
+    // Search by record ID, equipment name, asset tag or description.
+    if ($request->filled('search')) {
+        $search = trim($request->search);
+
+        $query->where(function ($q) use ($search) {
+            $q->where('public_id', 'like', "%{$search}%")
+                ->orWhere('maintenance_description', 'like', "%{$search}%")
+                ->orWhereHas('equipment', function ($equipmentQuery) use ($search) {
+                    $equipmentQuery
+                        ->where('equipment_name', 'like', "%{$search}%")
+                        ->orWhere('asset_tag', 'like', "%{$search}%");
+                });
+        });
+    }
+
+    // Filter by maintenance type.
+    if (in_array($request->query('type'), ['preventive', 'corrective'], true)) {
+        $query->where('maintenance_type', $request->query('type'));
+    }
+
+    // Filter by maintenance status.
+    $allowedStatuses = [
+        'reported',
+        'in_repair',
+        'repaired',
+        'cannot_repair',
+        'cancelled',
+    ];
+
+    if (in_array($request->query('status'), $allowedStatuses, true)) {
+        $query->where('status', $request->query('status'));
+    }
+
+    // Sort by equipment name using a join.
+    if ($sort === 'equipment_name') {
+        $query->leftJoin(
+            'equipment',
+            'maintenance_records.equipment_id',
+            '=',
+            'equipment.id'
+        )
+            ->select('maintenance_records.*')
+            ->orderBy('equipment.equipment_name', $direction);
+    } else {
+        $query->orderBy($sort, $direction);
+    }
+
+    $maintenanceRecords = $query
+        ->paginate(10)
+        ->withQueryString();
+
+    return view('maintenance-records.index', compact(
+        'maintenanceRecords',
+        'sort',
+        'direction'
+    ));
+}
+
 
     /**
      * Store a new maintenance record.
      */
     public function store(Request $request)
     {
+        $this->authorize('create', MaintenanceRecord::class);
+
         $validated = $request->validate([
             'equipment_id' => [
                 'required',
@@ -202,6 +240,8 @@ class MaintenanceRecordController extends Controller
      */
     public function show(MaintenanceRecord $maintenanceRecord)
     {
+        $this->authorize('view', $maintenanceRecord);
+
         $maintenanceRecord->load([
             'equipment',
             'damageReport',
@@ -223,6 +263,7 @@ class MaintenanceRecordController extends Controller
         MaintenanceRecord $maintenanceRecord,
         MaintenanceService $maintenanceService
     ) {
+        $this->authorize('start', $maintenanceRecord);
         try {
             $maintenanceService->startMaintenance($maintenanceRecord);
 
@@ -255,6 +296,7 @@ class MaintenanceRecordController extends Controller
         MaintenanceRecord $maintenanceRecord,
         MaintenanceService $maintenanceService
     ) {
+        $this->authorize('complete', $maintenanceRecord);
         if ($maintenanceRecord->maintenance_type === 'preventive') {
             $validated = $request->validate([
                 'inspection_result' => [
@@ -341,6 +383,7 @@ class MaintenanceRecordController extends Controller
         MaintenanceRecord $maintenanceRecord,
         MaintenanceService $maintenanceService
     ) {
+        $this->authorize('retrySync', $maintenanceRecord);
         if (!in_array(
             $maintenanceRecord->equipment_sync_status,
             ['failed', 'pending'],
@@ -385,6 +428,7 @@ class MaintenanceRecordController extends Controller
         MaintenanceRecord $maintenanceRecord,
         MaintenanceService $maintenanceService
     ) {
+        $this->authorize('retryDamageFineSync', $maintenanceRecord);
         if (!in_array(
             $maintenanceRecord->damage_fine_sync_status,
             ['failed', 'pending'],

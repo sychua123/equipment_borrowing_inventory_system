@@ -11,19 +11,77 @@ use Illuminate\Validation\Rule;
 class MaintenanceScheduleController extends Controller
 {
     /**
-     * Display all maintenance schedules.
+     * Display all maintenance schedules with search, filters and sorting.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $maintenanceSchedules = MaintenanceSchedule::with([
+        $this->authorize('viewAny', MaintenanceSchedule::class);
+
+        $allowedSorts = [
+            'schedule_name',
+            'equipment_name',
+            'interval_months',
+            'next_maintenance_date',
+            'status',
+        ];
+
+        $sort = $request->query('sort', 'next_maintenance_date');
+        $direction = $request->query('direction', 'asc');
+
+        if (!in_array($sort, $allowedSorts, true)) {
+            $sort = 'next_maintenance_date';
+        }
+
+        if (!in_array($direction, ['asc', 'desc'], true)) {
+            $direction = 'asc';
+        }
+
+        $query = MaintenanceSchedule::with([
             'equipment',
             'createdBy',
-        ])
-            ->orderBy('next_maintenance_date')
-            ->paginate(10);
+        ]);
+
+        // Search by schedule name, equipment name or asset tag.
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+                $q->where('schedule_name', 'like', "%{$search}%")
+                    ->orWhereHas('equipment', function ($equipmentQuery) use ($search) {
+                        $equipmentQuery
+                            ->where('equipment_name', 'like', "%{$search}%")
+                            ->orWhere('asset_tag', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        // Filter by schedule status.
+        if (in_array($request->query('status'), ['active', 'inactive'], true)) {
+            $query->where('status', $request->query('status'));
+        }
+
+        // Sort by equipment name.
+        if ($sort === 'equipment_name') {
+            $query->leftJoin(
+                'equipment',
+                'maintenance_schedules.equipment_id',
+                '=',
+                'equipment.id'
+            )
+                ->select('maintenance_schedules.*')
+                ->orderBy('equipment.equipment_name', $direction);
+        } else {
+            $query->orderBy($sort, $direction);
+        }
+
+        $maintenanceSchedules = $query
+            ->paginate(10)
+            ->withQueryString();
 
         return view('maintenance-schedules.index', compact(
-            'maintenanceSchedules'
+            'maintenanceSchedules',
+            'sort',
+            'direction'
         ));
     }
 
@@ -32,6 +90,8 @@ class MaintenanceScheduleController extends Controller
      */
     public function upcoming()
     {
+        $this->authorize('viewAny', MaintenanceSchedule::class);
+
         $today = today();
         $deadline = today()->addDays(30);
 
@@ -67,6 +127,8 @@ class MaintenanceScheduleController extends Controller
      */
     public function create()
     {
+        $this->authorize('create', MaintenanceSchedule::class);
+
         $equipment = Equipment::query()
             ->where('status', 'available')
             ->orderBy('equipment_name')
@@ -80,6 +142,8 @@ class MaintenanceScheduleController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorize('create', MaintenanceSchedule::class);
+
         $validated = $request->validate([
             'equipment_id' => [
                 'required',
@@ -139,6 +203,8 @@ class MaintenanceScheduleController extends Controller
      */
     public function show(MaintenanceSchedule $maintenanceSchedule)
     {
+        $this->authorize('view', $maintenanceSchedule);
+
         $maintenanceSchedule->load([
             'equipment',
             'createdBy',
@@ -155,8 +221,11 @@ class MaintenanceScheduleController extends Controller
      */
     public function edit(MaintenanceSchedule $maintenanceSchedule)
     {
+        $this->authorize('update', $maintenanceSchedule);
+
         $equipment = Equipment::query()
             ->where('status', 'available')
+            ->orWhere('id', $maintenanceSchedule->equipment_id)
             ->orderBy('equipment_name')
             ->get(['id', 'asset_tag', 'equipment_name']);
 
@@ -173,6 +242,8 @@ class MaintenanceScheduleController extends Controller
         Request $request,
         MaintenanceSchedule $maintenanceSchedule
     ) {
+        $this->authorize('update', $maintenanceSchedule);
+
         $validated = $request->validate([
             'equipment_id' => [
                 'required',
@@ -223,6 +294,8 @@ class MaintenanceScheduleController extends Controller
         Request $request,
         MaintenanceSchedule $maintenanceSchedule
     ) {
+        $this->authorize('updateStatus', $maintenanceSchedule);
+
         $validated = $request->validate([
             'status' => [
                 'required',

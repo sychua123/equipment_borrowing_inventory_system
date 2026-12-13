@@ -41,19 +41,36 @@ class EquipmentStatusService
             'minor_damage',
             'major_damage',
         ], true)) {
-            throw new DomainException(
-                'Invalid return condition.'
-            );
+            throw new DomainException('Invalid return condition.');
         }
 
-        return $this->changeEquipmentStatus(
+        return DB::transaction(function () use (
             $equipmentId,
-            'borrowed',
-            'available',
+            $returnCondition,
             $changedBy,
-            $remarks,
-            'Equipment cannot be returned because it is not currently borrowed.'
-        );
+            $remarks
+        ) {
+            $equipment = Equipment::query()
+                ->whereKey($equipmentId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($equipment->status !== 'borrowed') {
+                throw new DomainException(
+                    'Equipment cannot be returned because it is not currently borrowed.'
+                );
+            }
+
+            // Update equipment status to available.
+            $equipment->status = 'available';
+
+            // Preserve the actual condition recorded during return.
+            $equipment->equipment_condition = $returnCondition;
+
+            $equipment->save();
+
+            return $equipment;
+        }, 3);
     }
 
     /**

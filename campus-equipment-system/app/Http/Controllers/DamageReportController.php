@@ -6,6 +6,7 @@ use App\Models\DamageReport;
 use App\Models\Equipment;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -14,18 +15,129 @@ use Throwable;
 class DamageReportController extends Controller
 {
     /**
-     * Display all damage reports.
+     * Display all damage reports with search, filters and sorting.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $damageReports = DamageReport::with([
+        $this->authorize('viewAny', DamageReport::class);
+
+        $query = DamageReport::with([
             'equipment',
             'reportedBy',
-        ])
-            ->orderByDesc('report_date')
-            ->paginate(10);
+        ]);
 
-        return view('damage-reports.index', compact('damageReports'));
+        // Search by report ID, equipment, asset tag,
+        // description or reported-by name.
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+
+            $query->where(function ($q) use ($search) {
+
+                $q->where('public_id', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhereHas('equipment', function ($equipmentQuery) use ($search) {
+                        $equipmentQuery
+                            ->where('equipment_name', 'like', "%{$search}%")
+                            ->orWhere('asset_tag', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('reportedBy', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        // Filter by incident type.
+        if (in_array($request->incident_type, [
+            'minor_damage',
+            'major_damage',
+            'lost',
+        ], true)) {
+            $query->where('incident_type', $request->incident_type);
+        }
+
+        // Filter by report status.
+        if (in_array($request->status, [
+            'reported',
+            'under_assessment',
+            'assessed',
+            'resolved',
+            'closed',
+        ], true)) {
+            $query->where('status', $request->status);
+        }
+
+        // Allowed sorting columns.
+        $allowedSorts = [
+            'id',
+            'equipment',
+            'incident_type',
+            'reported_by',
+            'report_date',
+            'status',
+        ];
+
+        $sort = $request->query('sort', 'report_date');
+
+        if (! in_array($sort, $allowedSorts, true)) {
+            $sort = 'report_date';
+        }
+
+        $direction = $request->query('direction', 'desc');
+
+        if (! in_array($direction, ['asc', 'desc'], true)) {
+            $direction = 'desc';
+        }
+
+        // Apply sorting.
+        switch ($sort) {
+            case 'id':
+                $query->orderBy('id', $direction);
+                break;
+
+            case 'equipment':
+                $query->orderBy(
+                    DB::table('equipment')
+                        ->select('equipment_name')
+                        ->whereColumn('equipment.id', 'damage_reports.equipment_id')
+                        ->limit(1),
+                    $direction
+                );
+                break;
+
+            case 'incident_type':
+                $query->orderBy('incident_type', $direction);
+                break;
+
+            case 'reported_by':
+                $query->orderBy(
+                    DB::table('users')
+                        ->select('name')
+                        ->whereColumn('users.id', 'damage_reports.reported_by')
+                        ->limit(1),
+                    $direction
+                );
+                break;
+
+            case 'status':
+                $query->orderBy('status', $direction);
+                break;
+
+            case 'report_date':
+            default:
+                $query->orderBy('report_date', $direction);
+                break;
+        }
+
+        // Keep pagination at 10 reports per page.
+        $damageReports = $query
+            ->paginate(10)
+            ->appends($request->query());
+
+        return view('damage-reports.index', compact(
+            'damageReports',
+            'sort',
+            'direction'
+        ));
     }
 
     /**
@@ -33,6 +145,8 @@ class DamageReportController extends Controller
      */
     public function create(): View
     {
+        $this->authorize('create', DamageReport::class);
+
         $equipment = Equipment::query()
             ->where('status', 'available')
             ->orderBy('equipment_name')
@@ -46,6 +160,8 @@ class DamageReportController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $this->authorize('create', DamageReport::class);
+
         $validated = $request->validate([
             'equipment_id' => [
                 'required',
@@ -112,6 +228,8 @@ class DamageReportController extends Controller
         DamageReport $damageReport
     ): RedirectResponse {
 
+        $this->authorize('uploadEvidence', $damageReport);
+
         if ($damageReport->evidence_url) {
             return redirect()
                 ->route('damage-reports.show', $damageReport)
@@ -154,6 +272,8 @@ class DamageReportController extends Controller
      */
     public function show(DamageReport $damageReport): View
     {
+        $this->authorize('view', $damageReport);
+
         $damageReport->load([
             'equipment',
             'reportedBy',
