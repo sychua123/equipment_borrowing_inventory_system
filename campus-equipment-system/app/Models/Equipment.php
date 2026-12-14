@@ -27,6 +27,19 @@ class Equipment extends Model
         'status',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function (Equipment $equipment): void {
+            if (empty($equipment->public_id)) {
+                $maxNumber = (int) static::query()
+                    ->selectRaw('MAX(CAST(SUBSTRING(public_id, 2) AS UNSIGNED)) as max_num')
+                    ->value('max_num');
+
+                $equipment->public_id = 'E' . str_pad((string) ($maxNumber + 1), 5, '0', STR_PAD_LEFT);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
