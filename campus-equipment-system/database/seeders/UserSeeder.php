@@ -10,9 +10,9 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         $accounts = [
-            ['name' => 'System Admin',  'email' => 'admin@example.com',   'role' => 'admin',   'student_staff_id' => 'ADMIN001'],
-            ['name' => 'Test Staff',    'email' => 'staff@example.com',   'role' => 'staff',   'student_staff_id' => 'STAFF001'],
-            ['name' => 'Test Student',  'email' => 'student@example.com', 'role' => 'student', 'student_staff_id' => 'STU001'],
+            ['name' => 'System Admin',  'email' => 'admin@example.com',   'role' => 'admin',   'student_staff_id' => 'ADM-2026-0001'],
+            ['name' => 'Test Staff',    'email' => 'staff@example.com',   'role' => 'staff',   'student_staff_id' => 'STF-2026-0001'],
+            ['name' => 'Test Student',  'email' => 'student@example.com', 'role' => 'student', 'student_staff_id' => 'STU-2026-0001'],
         ];
 
         foreach ($accounts as $account) {
