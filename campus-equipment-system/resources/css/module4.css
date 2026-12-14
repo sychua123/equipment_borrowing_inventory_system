@@ -172,4 +172,3 @@
 .m4 .m4-ui .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 20px; }
 .m4 .m4-ui .tabs a { margin: 0; padding: .4rem .9rem; border-radius: .375rem; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--m4-cell); border: 1px solid #d1d5db; }
 .m4 .m4-ui .tabs a.current { background: var(--m4-primary); border-color: transparent; color: #fff; }
-.m4 .m4-ui .pager { display: flex; gap: 8px; margin-top: 16px; }

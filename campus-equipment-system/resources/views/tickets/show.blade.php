@@ -18,7 +18,7 @@
   <div class="page-head">
     <h1>Ticket #{{ $ticket->id }}: {{ $ticket->subject }}</h1>
     <div class="tools">
-      <a href="{{ route('tickets.index') }}" class="text-link">Back to list</a>
+      <a href="{{ route('tickets.index') }}" class="eq-btn eq-btn-secondary">Back to list</a>
     </div>
   </div>
   @include('tickets._toast')

@@ -88,6 +88,26 @@ class ReportTest extends TestCase
         $this->actingAs($this->admin)->get('/reports/tickets?preset=last_month')->assertDontSee('First fault');
     }
 
+    public function test_report_pages_keep_filters_and_exports_include_all_pages(): void
+    {
+        foreach (range(1, 11) as $i) {
+            $this->ticket(['title' => "Projector fault [$i]"]);
+        }
+
+        $this->actingAs($this->admin)->get('/reports/tickets?priority=high')
+            ->assertOk()->assertSee('priority=high&table_4=2#section-4')
+            ->assertSee('Projector fault [2]')->assertDontSee('Projector fault [1]');
+        $this->get('/reports/tickets?priority=high&table_4=2')
+            ->assertSee('Projector fault [1]')->assertDontSee('Projector fault [2]')
+            ->assertSee('Tickets by status');
+        $this->get('/reports/tickets/export/csv?priority=high&table_4=2')
+            ->assertOk()->assertSee('Projector fault [1]')->assertSee('Projector fault [11]');
+        $this->mock(\App\Services\PdfExporter::class)->shouldReceive('toPdf')->once()
+            ->withArgs(fn ($report, $filter) => count($report->sections[4]['rows']) === 11)
+            ->andReturn('%PDF-');
+        $this->get('/reports/tickets/export/pdf?priority=high&table_4=2')->assertOk();
+    }
+
     public function test_report_filter_values_are_validated(): void
     {
         $this->actingAs($this->admin)->get('/reports/tickets?preset=forever')->assertSessionHasErrors('preset');

@@ -49,7 +49,8 @@ class TicketController extends Controller
             ->when($filters['priority'] ?? null, fn (Builder $q, string $value) => $q->where('priority', $value))
             ->when($filters['q'] ?? null, fn (Builder $q, string $value) => $this->search($q, $value))
             ->orderBy($sortColumn, $sortDirection)
-            ->simplePaginate(10)
+            ->orderBy('id', $sortDirection)
+            ->paginate(5)
             ->withQueryString();
 
         return view('tickets.index', [

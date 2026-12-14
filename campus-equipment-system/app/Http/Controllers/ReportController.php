@@ -12,6 +12,7 @@ use App\Reports\TicketReport;
 use App\Services\CsvExporter;
 use App\Services\PdfExporter;
 use Illuminate\Http\Response;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -27,11 +28,24 @@ class ReportController extends Controller
     public function show(ReportFilterRequest $request, string $type): View
     {
         $filter = $request->toFilter();
+        $report = $this->report($type)->build($filter);
+
+        // Each on-screen table has its own page. Exports use the full report.
+        foreach ($report->sections as $index => $section) {
+            $name = "table_$index";
+            $rows = $section['rows'];
+            $perPage = 10;
+            $page = min(LengthAwarePaginator::resolveCurrentPage($name), max(1, (int) ceil(count($rows) / $perPage)));
+            $report->sections[$index]['rows'] = (new LengthAwarePaginator(
+                array_slice($rows, ($page - 1) * $perPage, $perPage), count($rows), $perPage, $page,
+                ['path' => $request->url(), 'pageName' => $name],
+            ))->withQueryString()->fragment("section-$index");
+        }
 
         return view('reports.show', [
             'type' => $type,
             'filter' => $filter,
-            'report' => $this->report($type)->build($filter),
+            'report' => $report,
         ]);
     }
 

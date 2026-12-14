@@ -91,8 +91,8 @@
     @include('reports._charts', ['charts' => $report->charts, 'prefix' => $type])
   @endif
 
-  @foreach ($report->sections as $section)
-    <h2>{{ $section['title'] }}</h2>
+  @foreach ($report->sections as $index => $section)
+    <h2 id="section-{{ $index }}">{{ $section['title'] }}</h2>
     <div class="table-wrap">
       <table>
         <thead>
@@ -107,6 +107,9 @@
         </tbody>
       </table>
     </div>
+    @if ($section['rows']->hasPages())
+      <div class="mt-4">{{ $section['rows']->links() }}</div>
+    @endif
   @endforeach
   @include('tickets._auto_apply')
 </div>

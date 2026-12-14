@@ -44,6 +44,20 @@ class TicketTest extends TestCase
         return $owner->tickets()->create($data);
     }
 
+    public function test_ticket_pages_keep_search_and_sort(): void
+    {
+        $owner = User::factory()->create();
+        foreach (range(1, 6) as $i) {
+            $this->createTicket($owner, ['title' => "Screen $i"]);
+        }
+
+        $url = '/tickets?q=Screen&sort=oldest';
+        $this->actingAs($owner)->get($url)->assertOk()
+            ->assertSee('Screen 5')->assertDontSee('Screen 6')
+            ->assertSee('q=Screen&sort=oldest&page=2');
+        $this->get($url.'&page=2')->assertSee('Screen 6')->assertDontSee('Screen 5');
+    }
+
     private function photo(string $name = 'photo.jpg'): UploadedFile
     {
         return UploadedFile::fake()->create($name, 100, 'image/jpeg');

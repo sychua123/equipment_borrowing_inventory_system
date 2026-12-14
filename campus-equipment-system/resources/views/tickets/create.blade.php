@@ -6,7 +6,7 @@
 <div class="m4-ui">
   <div class="page-head">
     <h1>Submit a Ticket</h1>
-    <div class="tools"><a href="{{ route('tickets.index') }}" class="text-link">Back to list</a></div>
+    <div class="tools"><a href="{{ route('tickets.index') }}" class="eq-btn eq-btn-secondary">Back to list</a></div>
   </div>
   @include('tickets._toast')
 

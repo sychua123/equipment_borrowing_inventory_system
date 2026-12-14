@@ -44,7 +44,7 @@ class TicketReport implements Report
         $report->addSection(
             'Tickets in this period',
             ['#', 'Title', 'Category', 'Priority', 'Status', 'Submitted by', 'Submitted'],
-            $this->filtered($filter)->with('user')->latest()->limit(200)->get()
+            $this->filtered($filter)->with('user')->latest()->orderByDesc('id')->limit(200)->get()
                 ->map(fn (Ticket $t) => [
                     $t->id,
                     $t->subject,

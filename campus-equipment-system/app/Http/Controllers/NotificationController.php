@@ -14,7 +14,7 @@ class NotificationController extends Controller
     public function index(Request $request): View
     {
         return view('notifications.index', [
-            'notifications' => $request->user()->ticketNotifications()->simplePaginate(15),
+            'notifications' => $request->user()->ticketNotifications()->orderByDesc('id')->paginate(5),
         ]);
     }
 

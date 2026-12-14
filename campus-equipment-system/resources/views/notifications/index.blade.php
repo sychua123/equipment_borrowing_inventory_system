@@ -38,9 +38,6 @@
     </table>
   </div>
 
-  <div class="pager">
-    @if ($notifications->previousPageUrl()) <a href="{{ $notifications->previousPageUrl() }}" class="button small">← Newer</a> @endif
-    @if ($notifications->hasMorePages()) <a href="{{ $notifications->nextPageUrl() }}" class="button small">Older →</a> @endif
-  </div>
+  <div class="mt-4">{{ $notifications->links() }}</div>
 </div>
 @endsection

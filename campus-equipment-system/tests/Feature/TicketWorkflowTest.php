@@ -39,6 +39,20 @@ class TicketWorkflowTest extends TestCase
         return $this->actingAs($user)->post("/tickets/{$this->ticket->id}/status", ['action' => $action]);
     }
 
+    public function test_notifications_show_five_per_page(): void
+    {
+        foreach (range(1, 6) as $i) {
+            $this->owner->ticketNotifications()->create([
+                'ticket_id' => $this->ticket->id, 'notification_type' => 'new_reply',
+                'title' => 'Reply', 'message' => "Reply number $i",
+            ]);
+        }
+
+        $this->actingAs($this->owner)->get('/notifications')->assertOk()
+            ->assertSee('Reply number 2')->assertDontSee('Reply number 1')->assertSee('page=2');
+        $this->get('/notifications?page=2')->assertSee('Reply number 1')->assertDontSee('Reply number 2');
+    }
+
     public function test_full_flow_open_to_closed(): void
     {
         $this->act($this->admin, 'start')->assertSessionHas('success');

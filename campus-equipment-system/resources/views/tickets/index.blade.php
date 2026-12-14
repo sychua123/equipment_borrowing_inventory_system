@@ -111,11 +111,7 @@
     </table>
   </div>
 
-  {{-- Previous / next page links (10 tickets per page) --}}
-  <div class="pager">
-    @if ($tickets->previousPageUrl()) <a href="{{ $tickets->previousPageUrl() }}" class="button small">← Previous</a> @endif
-    @if ($tickets->hasMorePages()) <a href="{{ $tickets->nextPageUrl() }}" class="button small">Next →</a> @endif
-  </div>
+  <div class="mt-4">{{ $tickets->links() }}</div>
 
   @if ($isAdmin)
     {{-- The "tick all" box ticks or unticks every ticket on this page --}}
