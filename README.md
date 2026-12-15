@@ -1,4 +1,4 @@
-**Prerequisites**
+**Prerequisites**:
 Before running the project, ensure the following software is installed:
 ```bash
 PHP 8.5 or a compatible newer version
@@ -28,6 +28,17 @@ PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload
 ```
 
 **Important**: Please use the command above instead of the standard php artisan serve command. This configuration is required to help ensure that certain application functionalities work correctly.
+
+Can use these code if cannot access to the mysql:
+```bash
+CREATE USER IF NOT EXISTS 'pma'@'localhost' IDENTIFIED VIA mysql_native_password USING '';
+GRANT ALL PRIVILEGES ON `phpmyadmin`.* TO 'pma'@'localhost' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+
+CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '';
+GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
+FLUSH PRIVILEGES;
+```
 
 ```bash
 For the account
