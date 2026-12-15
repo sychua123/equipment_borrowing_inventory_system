@@ -11,7 +11,9 @@ For the .env file, you can refer to the .env.example file.
 
 
 After completing the installation and setup, start the Laravel development server by running:
+```bash
 PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload
+```
 
 **Important**: Please use the command above instead of the standard php artisan serve command. This configuration is required to help ensure that certain application functionalities work correctly.
 
