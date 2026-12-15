@@ -40,8 +40,8 @@ GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
 ```
 
+For the system's account
 ```bash
-For the account
 Email:
 admin@example.com
 staff@example.com
