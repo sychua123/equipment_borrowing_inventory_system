@@ -29,7 +29,7 @@ npm run build
 php artisan storage:link
 ```
 
-Can use these code in xampp mysql if cannot access to the mysql:
+Can use these code in xampp mysql if cannot run this code **php artisan migrate:fresh --seed**:
 ```bash
 CREATE USER IF NOT EXISTS 'pma'@'localhost' IDENTIFIED VIA mysql_native_password USING '';
 GRANT ALL PRIVILEGES ON `phpmyadmin`.* TO 'pma'@'localhost' WITH GRANT OPTION;
