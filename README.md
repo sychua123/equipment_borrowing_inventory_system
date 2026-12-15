@@ -1,2 +1,27 @@
-# equipment_borrowing_inventory_system
-# equipment_borrowing_inventory_system
+To run the project, type in these code in the terminal.
+composer install
+npm install
+php artisan key:generate
+php artisan migrate:fresh --seed
+npm run build
+
+For the .env file, you can refer to the .env.example file.
+
+
+After completing the installation and setup, start the Laravel development server by running:
+PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload
+
+**Important**: Please use the command above instead of the standard php artisan serve command. This configuration is required to help ensure that certain application functionalities work correctly.
+
+
+For the account
+Email:
+admin@example.com
+staff@example.com
+student@example.com
+
+Password (All three accounts use same password):
+Password123!
+
+
+The stripe payment will not work since Stripe requires API credentials and webhook configuration before the payment functionality can be used. These settings are environment-specific and are not included in the GitHub repository.
