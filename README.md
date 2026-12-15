@@ -1,3 +1,11 @@
+To open the folder in WSL:
+```bash
+cd ~
+git clone https://github.com/sychua123/equipment_borrowing_inventory_system.git
+cd equipment_borrowing_inventory_system/campus-equipment-system
+code .
+```
+
 **Prerequisites**:
 Before running the project, ensure the following software is installed:
 ```bash
