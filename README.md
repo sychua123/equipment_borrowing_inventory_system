@@ -1,3 +1,15 @@
+**Prerequisites**
+Before running the project, ensure the following software is installed:
+```bash
+PHP 8.5 or a compatible newer version
+Composer
+MySQL
+Node.js and npm
+Git
+```
+
+Important: PHP 8.2 is not supported by the current Composer dependencies. Please ensure that your command-line PHP version meets the package requirements before running composer install.
+
 To run the project, type in these code in the terminal.
 ```bash
 composer install
