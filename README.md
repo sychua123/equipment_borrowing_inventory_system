@@ -26,7 +26,7 @@ cp .env.example .env
 php artisan key:generate
 php artisan migrate:fresh --seed
 npm run build
- php artisan storage:link
+php artisan storage:link
 ```
 
 Can use these code in xampp mysql if cannot access to the mysql:
