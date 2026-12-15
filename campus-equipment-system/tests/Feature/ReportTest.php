@@ -232,7 +232,7 @@ class ReportTest extends TestCase
     {
         $this->useRealApis();
 
-        // Module 1 has no stock-summary service yet, but its equipment list works
+        // Simulate a stock summary outage while the equipment list remains available.
         Http::fake(function ($request) {
             if (str_contains($request->url(), '/api/m1/equipment')) {
                 return Http::response(['status' => 'S', 'data' => [

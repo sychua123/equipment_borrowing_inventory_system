@@ -151,7 +151,6 @@ class NotificationService
         ]);
     }
 
-    // PLACEHOLDER: how to find the Admins depends on Module 1's users table
     private function admins(): Collection
     {
         return User::query()->where('role', 'admin')->get();

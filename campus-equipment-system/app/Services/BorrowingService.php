@@ -34,7 +34,7 @@ class BorrowingService
         return array_map([$this, 'mapRecord'], $result->data);
     }
 
-    // ----- PLACEHOLDER: field names of Module 2's JSON. Change the right-hand side only. -----
+    // Map Module 2 response fields to the borrowing report.
 
     private function mapRecord(array $row): array
     {

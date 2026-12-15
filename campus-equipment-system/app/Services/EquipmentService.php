@@ -120,7 +120,7 @@ class EquipmentService
         return array_map([$this, 'mapStock'], $result->data);
     }
 
-    // ----- PLACEHOLDER: field names of Module 1's JSON. Change the right-hand side only. -----
+    // Map Module 1 response fields to the equipment list.
 
     private function mapEquipment(array $row): array
     {

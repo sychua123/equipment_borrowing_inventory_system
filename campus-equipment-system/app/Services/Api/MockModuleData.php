@@ -1,10 +1,6 @@
 <?php
 // Author: Lai Chee Kit
-// Module 4: FAKE answers that stand in for Module 1 and Module 2's web services.
-//
-// TEMPORARY. Used only while MODULE1_USE_MOCK / MODULE2_USE_MOCK are true in .env.
-// The answers use the same IFA shape the real services should return, so switching
-// to the real services needs no change in the reports.
+// Sample responses for modules configured to use mock data.
 
 namespace App\Services\Api;
 

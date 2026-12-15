@@ -1,12 +1,6 @@
 <?php
 // Author: Lai Chee Kit
-// Module 4: the one place that calls other modules' REST web services (the "consume" side).
-//
-// Rules agreed by the team:
-//   1. Every call gives up after 5 seconds (timeout).
-//   2. After a successful call the answer is saved as a snapshot and reused for 5 minutes.
-//   3. When a call fails, the old snapshot is shown with a warning. No snapshot = an error
-//      for that panel only; the rest of the page still works.
+// Reuse recent responses and fall back to the last snapshot if a refresh fails.
 
 namespace App\Services\Api;
 
@@ -37,7 +31,6 @@ class ModuleApiClient
         $cacheKey = 'm4.api.'.md5($module.'|'.$pathKey.'|'.json_encode($query));
         $snapshot = Cache::get($cacheKey);
 
-        // Rule 2: a snapshot younger than 5 minutes is reused without calling again
         if ($snapshot !== null) {
             $fetchedAt = Carbon::createFromTimestamp($snapshot['fetched_at']);
 
@@ -63,7 +56,6 @@ class ModuleApiClient
 
             $message = self::MODULE_NAMES[$module].' is not responding right now.';
 
-            // Rule 3
             return $snapshot !== null
                 ? ApiResult::snapshot($snapshot['data'], Carbon::createFromTimestamp($snapshot['fetched_at']), $message)
                 : ApiResult::failed($message.' Please try again later.');
@@ -79,12 +71,10 @@ class ModuleApiClient
         $query['requestID'] = (string) Str::uuid();
         $query['timeStamp'] = now()->format(Ifa::TIME_FORMAT);
 
-        // Until the teammate's API exists, answer from the built-in fake data
         if ($settings['mock']) {
             return $this->mock->respond($path, $query);
         }
 
-        // Rule 1: timeout
         return Http::timeout(config('module4.api_timeout'))
             ->connectTimeout(config('module4.api_timeout'))
             ->acceptJson()
