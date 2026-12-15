@@ -28,17 +28,7 @@ php artisan migrate:fresh --seed
 npm run build
 ```
 
-For the .env file, you can refer to the .env.example file.
-
-
-After completing the installation and setup, start the Laravel development server by running:
-```bash
-PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload
-```
-
-**Important**: Please use the command above instead of the standard php artisan serve command. This configuration is required to help ensure that certain application functionalities work correctly.
-
-Can use these code if cannot access to the mysql:
+Can use these code in xampp mysql if cannot access to the mysql:
 ```bash
 CREATE USER IF NOT EXISTS 'pma'@'localhost' IDENTIFIED VIA mysql_native_password USING '';
 GRANT ALL PRIVILEGES ON `phpmyadmin`.* TO 'pma'@'localhost' WITH GRANT OPTION;
@@ -48,6 +38,13 @@ CREATE USER IF NOT EXISTS 'root'@'%' IDENTIFIED BY '';
 GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION;
 FLUSH PRIVILEGES;
 ```
+
+After completing the installation and setup, start the Laravel development server by running:
+```bash
+PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload
+```
+
+**Important**: Please use the command above instead of the standard php artisan serve command. This configuration is required to help ensure that certain application functionalities work correctly.
 
 For the system's account
 ```bash
